@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a0a0a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>NYC Trip</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗽</text></svg>" />
+  <style>
+    :root {
+      --bg: #0a0a0a; --bg-card: #141414; --bg-elevated: #1c1c1c;
+      --text: #f5f5f5; --text-muted: #a0a0a0; --accent: #f5c518;
+      --accent-dim: #c9a012; --border: #2a2a2a; --success: #34c759;
+      --danger: #ff453a; --radius: 16px;
+      --font-display: "SF Pro Display","Helvetica Neue",Helvetica,Arial,sans-serif;
+      --font-body: "SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;
+      --shadow: 0 8px 30px rgba(0,0,0,0.4);
+    }
+    [data-theme="light"] {
+      --bg: #f2f2f7; --bg-card: #fff; --bg-elevated: #f9f9fb;
+      --text: #1c1c1e; --text-muted: #6c6c70; --accent: #e6a800;
+      --border: #e5e5ea; --shadow: 0 8px 30px rgba(0,0,0,0.08);
+    }
+    * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+    html { font-size:16px; height:100%; }
+    body { font-family:var(--font-body); background:var(--bg); color:var(--text); min-height:100%; line-height:1.5; overflow-x:hidden; transition:background .3s,color .3s; }
+    h1,h2,h3 { font-family:var(--font-display); font-weight:700; letter-spacing:-0.03em; }
+    h2 { font-size:1.35rem; } h3 { font-size:1.1rem; }
+    .app { max-width:480px; margin:0 auto; min-height:100vh; display:flex; flex-direction:column; }
+    header { position:sticky; top:0; z-index:100; background:rgba(10,10,10,.85); backdrop-filter:blur(20px); border-bottom:1px solid var(--border); padding:12px 20px; display:flex; align-items:center; justify-content:space-between; }
+    [data-theme="light"] header { background:rgba(242,242,247,.85); }
+    .logo { display:flex; align-items:center; gap:10px; }
+    .logo-icon { font-size:1.6rem; }
+    .logo-text { font-family:var(--font-display); font-weight:800; font-size:1.25rem; letter-spacing:-0.04em; }
+    .logo-text span { color:var(--accent); }
+    .icon-btn { width:40px; height:40px; border-radius:50%; border:none; background:var(--bg-elevated); color:var(--text); display:flex; align-items:center; justify-content:center; font-size:1.1rem; cursor:pointer; }
+    main { flex:1; padding:16px 16px 100px; overflow-y:auto; }
+    .screen { display:none; animation:fadeIn .35s ease; }
+    .screen.active { display:block; }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+    .card { background:var(--bg-card); border-radius:var(--radius); border:1px solid var(--border); padding:16px; margin-bottom:12px; box-shadow:var(--shadow); }
+    .card-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px; }
+    .card-title { font-weight:700; font-size:1.05rem; }
+    .card-meta { font-size:.85rem; color:var(--text-muted); }
+    .badge { display:inline-block; padding:3px 10px; border-radius:20px; font-size:.75rem; font-weight:600; background:rgba(245,197,24,.15); color:var(--accent); }
+    .badge.time { background:rgba(52,199,89,.15); color:var(--success); }
+    .today-banner { background:linear-gradient(135deg,#1a1a1a,#2a2200); border:1px solid var(--accent-dim); border-radius:var(--radius); padding:18px; margin-bottom:16px; }
+    [data-theme="light"] .today-banner { background:linear-gradient(135deg,#fff8e1,#fff3c4); }
+    .today-label { font-size:.8rem; font-weight:600; color:var(--accent); text-transform:uppercase; letter-spacing:.05em; margin-bottom:4px; }
+    .today-date { font-size:1.4rem; font-weight:800; margin-bottom:12px; }
+    .section-title { font-size:.85rem; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:.06em; margin:24px 0 12px; display:flex; align-items:center; gap:8px; }
+    .section-title::after { content:""; flex:1; height:1px; background:var(--border); }
+    nav.bottom { position:fixed; bottom:0; left:0; right:0; max-width:480px; margin:0 auto; background:rgba(10,10,10,.92); backdrop-filter:blur(20px); border-top:1px solid var(--border); display:flex; justify-content:space-around; padding:8px 0 28px; z-index:100; }
+    [data-theme="light"] nav.bottom { background:rgba(255,255,255,.92); }
+    .nav-item { display:flex; flex-direction:column; align-items:center; gap:4px; background:none; border:none; color:var(--text-muted); font-size:.7rem; font-weight:500; cursor:pointer; padding:6px 10px; }
+    .nav-item.active { color:var(--accent); }
+    .nav-item .icon { font-size:1.3rem; }
+    .list-item { display:flex; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid var(--border); }
+    .list-item:last-child { border-bottom:none; }
+    .checkbox { width:22px; height:22px; border-radius:6px; border:2px solid var(--border); display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0; }
+    .checkbox.checked { background:var(--accent); border-color:var(--accent); color:#000; }
+    .list-text { flex:1; }
+    .list-text.done { text-decoration:line-through; color:var(--text-muted); }
+    .info-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .info-card { background:var(--bg-elevated); border-radius:12px; padding:14px; text-align:center; cursor:pointer; }
+    .info-card .icon { font-size:1.6rem; margin-bottom:6px; }
+    .info-card .label { font-size:.8rem; color:var(--text-muted); }
+    .empty { text-align:center; padding:40px 20px; color:var(--text-muted); }
+    .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:12px 20px; border-radius:12px; border:none; font-weight:600; font-size:.95rem; cursor:pointer; }
+    .btn-primary { background:var(--accent); color:#000; }
+    .btn-secondary { background:var(--bg-elevated); color:var(--text); border:1px solid var(--border); }
+    .btn-block { width:100%; }
+    .btn-sm { padding:8px 14px; font-size:.85rem; }
+    input,textarea,select { width:100%; padding:12px 14px; border-radius:12px; border:1px solid var(--border); background:var(--bg-elevated); color:var(--text); font-size:1rem; font-family:inherit; margin-bottom:12px; }
+    textarea { min-height:80px; resize:vertical; }
+    label { display:block; font-size:.85rem; font-weight:600; margin-bottom:6px; color:var(--text-muted); }
+    .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.7); z-index:200; display:none; align-items:flex-end; justify-content:center; }
+    .modal-overlay.open { display:flex; }
+    .modal { background:var(--bg-card); border-radius:24px 24px 0 0; width:100%; max-width:480px; padding:24px 20px 40px; max-height:85vh; overflow-y:auto; animation:slideUp .35s ease; }
+    @keyframes slideUp { from{transform:translateY(100%)} to{transform:translateY(0)} }
+    .modal-handle { width:40px; height:4px; background:var(--border); border-radius:2px; margin:0 auto 20px; }
+    .day-tabs { display:flex; gap:8px; overflow-x:auto; padding-bottom:8px; margin-bottom:16px; scrollbar-width:none; }
+    .day-tabs::-webkit-scrollbar { display:none; }
+    .day-tab { flex-shrink:0; padding:10px 16px; border-radius:12px; background:var(--bg-elevated); border:1px solid var(--border); font-weight:600; font-size:.9rem; cursor:pointer; }
+    .day-tab.active { background:var(--accent); color:#000; border-color:var(--accent); }
+    .live-row { display:flex; gap:10px; margin-bottom:16px; }
+    .live-box { flex:1; background:var(--bg-elevated); border-radius:12px; padding:12px; text-align:center; }
+    .live-box .label { font-size:.75rem; color:var(--text-muted); }
+    .live-box .value { font-weight:800; font-size:1.15rem; }
+    .tip-card { border-right:3px solid var(--accent); }
+    .text-muted { color:var(--text-muted); } .text-sm { font-size:.85rem; } .font-bold { font-weight:700; }
+    .mt-8 { margin-top:8px; } .mt-16 { margin-top:16px; } .flex { display:flex; } .gap-8 { gap:8px; } .items-center { align-items:center; } .justify-between { justify-content:space-between; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo"><div class="logo-icon">🗽</div><div class="logo-text">NYC <span>Trip</span></div></div>
+    <button class="icon-btn" id="themeToggle">🌙</button>
+  </header>
+
+  <main>
+    <!-- HOME -->
+    <section class="screen active" id="screen-home">
+      <div class="today-banner">
+        <div class="today-label">היום</div>
+        <div class="today-date" id="todayDate">—</div>
+        <div id="todayEvents"></div>
+      </div>
+
+      <div class="live-row">
+        <div class="live-box">
+          <div class="label">מזג אוויר</div>
+          <div class="value" id="weatherTemp">—°</div>
+          <div class="text-sm text-muted" id="weatherDesc">טוען...</div>
+        </div>
+        <div class="live-box">
+          <div class="label">שער דולר</div>
+          <div class="value" id="usdRate">—</div>
+          <div class="text-sm text-muted">₪ לדולר</div>
+        </div>
+        <div class="live-box">
+          <div class="label">שעון NYC</div>
+          <div class="value" id="nycTime">—</div>
+          <div class="text-sm text-muted" id="timeDiff"></div>
+        </div>
+      </div>
+
+      <div class="section-title">הבא בתור</div>
+      <div id="upcomingList"></div>
+
+      <div class="section-title">גישה מהירה</div>
+      <div class="info-grid">
+        <div class="info-card" onclick="showScreen('schedule')"><div class="icon">📅</div><div class="label">לוח זמנים</div></div>
+        <div class="info-card" onclick="showScreen('tickets')"><div class="icon">🎫</div><div class="label">כרטיסים</div></div>
+        <div class="info-card" onclick="showScreen('mustsee')"><div class="icon">⭐</div><div class="label">חובה לראות</div></div>
+        <div class="info-card" onclick="showScreen('budget')"><div class="icon">💰</div><div class="label">תקציב</div></div>
+        <div class="info-card" onclick="showScreen('tips')"><div class="icon">💡</div><div class="label">טיפים</div></div>
+        <div class="info-card" onclick="showScreen('more')"><div class="icon">☰</div><div class="label">עוד</div></div>
+      </div>
+    </section>
+
+    <!-- SCHEDULE -->
+    <section class="screen" id="screen-schedule">
+      <h2 style="margin-bottom:16px">לוח זמנים</h2>
+      <div class="day-tabs" id="dayTabs"></div>
+      <div id="scheduleContent"></div>
+      <button class="btn btn-secondary btn-block mt-16" onclick="openAddModal('event')">+ הוסף אירוע</button>
+    </section>
+
+    <!-- TICKETS -->
+    <section class="screen" id="screen-tickets">
+      <h2 style="margin-bottom:16px">כרטיסים ומסמכים</h2>
+      <div id="ticketsList"></div>
+      <button class="btn btn-secondary btn-block mt-16" onclick="openAddModal('ticket')">+ הוסף כרטיס</button>
+    </section>
+
+    <!-- MUST SEE -->
+    <section class="screen" id="screen-mustsee">
+      <h2 style="margin-bottom:16px">חובה לראות / לעשות</h2>
+      <div id="mustseeList"></div>
+      <button class="btn btn-secondary btn-block mt-16" onclick="openAddModal('mustsee')">+ הוסף</button>
+    </section>
+
+    <!-- BUDGET -->
+    <section class="screen" id="screen-budget">
+      <h2 style="margin-bottom:16px">תקציב</h2>
+      <div class="live-row">
+        <div class="live-box"><div class="label">הוצאות</div><div class="value" id="totalSpent">$0</div></div>
+        <div class="live-box"><div class="label">תקציב</div><div class="value" id="totalBudget">$0</div></div>
+        <div class="live-box"><div class="label">נותר</div><div class="value" id="remaining">$0</div></div>
+      </div>
+      <div id="budgetList"></div>
+      <button class="btn btn-secondary btn-block mt-16" onclick="openAddModal('expense')">+ הוסף הוצאה</button>
+      <button class="btn btn-secondary btn-block mt-8" onclick="openAddModal('budgetSet')">הגדר תקציב</button>
+    </section>
+
+    <!-- TIPS (First time visitor) -->
+    <section class="screen" id="screen-tips">
+      <h2 style="margin-bottom:16px">טיפים לטיול ראשון</h2>
+
+      <div class="section-title">הגעה משדה התעופה</div>
+      <div class="card tip-card">
+        <div class="card-title">JFK → מנהטן</div>
+        <div class="text-sm mt-8">• AirTrain + Subway (E/J/Z) – הזול ביותר (~$11)<br>
+        • NYC Airporter / shuttle – נוח<br>
+        • מונית צהובה – מחיר קבוע למנהטן (~$70 + טיפ)<br>
+        • Uber/Lyft – תלוי בשעה ועומס</div>
+      </div>
+
+      <div class="section-title">תחבורה בעיר</div>
+      <div class="card tip-card">
+        <div class="card-title">OMNY / תשלום</div>
+        <div class="text-sm mt-8">אפשר לשלם עם כרטיס אשראי / Apple Pay / Google Pay ישירות בשער.  
+        מחיר נסיעה ≈ $2.90. יש גם כרטיס שבועי משתלם אם נוסעים הרבה.</div>
+      </div>
+
+      <div class="section-title">מה לא לעשות</div>
+      <div class="card tip-card">
+        <ul style="padding-right:18px;font-size:.95rem;color:var(--text-muted)">
+          <li style="margin-bottom:6px">לא לעמוד בצד ימין של הדרגנוע (שמאל עוברים)</li>
+          <li style="margin-bottom:6px">לא לקנות כרטיסים ממישהו ברחוב</li>
+          <li style="margin-bottom:6px">לא ללכת עם ארנק בכיס אחורי באזורים עמוסים</li>
+          <li style="margin-bottom:6px">לא להזמין אוכל מ"מסעדות תיירים" ליד Times Square</li>
+        </ul>
+      </div>
+
+      <div class="section-title">אוכל לפי תקציב</div>
+      <div class="card tip-card">
+        <div class="card-title">זול וטוב</div>
+        <div class="text-sm mt-8">פיצה במשולשים, Bagel, Food trucks, Chinatown, Halal carts</div>
+        <div class="card-title mt-8">בינוני</div>
+        <div class="text-sm mt-8">מסעדות שכונתיות ב-East Village, West Village, Brooklyn</div>
+        <div class="card-title mt-8">שווה את הכסף</div>
+        <div class="text-sm mt-8">הזמנה מראש במקומות פופולריים (Resy / OpenTable)</div>
+      </div>
+
+      <div class="section-title">תצפיות מומלצות</div>
+      <div class="card tip-card">
+        <div class="text-sm">• Top of the Rock – תצפית מעולה על Empire State<br>
+        • Edge at Hudson Yards – מודרני ומפחיד<br>
+        • Brooklyn Bridge + DUMBO – חינם ויפה במיוחד בשקיעה<br>
+        • The Vessel / High Line</div>
+      </div>
+
+      <div class="section-title">אריזה חשובה</div>
+      <div class="card tip-card">
+        <div class="text-sm">נעליים נוחות מאוד • שכבות (מזג האוויר משתנה) • מתאם חשמל (אם צריך) • Power bank • בקבוק מים רב פעמי</div>
+      </div>
+    </section>
+
+    <!-- MORE -->
+    <section class="screen" id="screen-more">
+      <h2 style="margin-bottom:16px">עוד</h2>
+      <div class="info-grid">
+        <div class="info-card" onclick="showScreen('places')"><div class="icon">📍</div><div class="label">מקומות</div></div>
+        <div class="info-card" onclick="showScreen('lists')"><div class="icon">✅</div><div class="label">רשימות</div></div>
+        <div class="info-card" onclick="showScreen('notes')"><div class="icon">📝</div><div class="label">הערות</div></div>
+        <div class="info-card" onclick="showScreen('info')"><div class="icon">ℹ️</div><div class="label">מידע</div></div>
+      </div>
+    </section>
+
+    <!-- PLACES -->
+    <section class="screen" id="screen-places">
+      <h2 style="margin-bottom:16px">מקומות שמורים</h2>
+      <div id="placesList"></div>
+      <button class="btn btn-secondary btn-block mt-16" onclick="openAddModal('place')">+ הוסף מקום</button>
+      <button class="btn btn-secondary btn-block mt-8" onclick="showScreen('more')">← חזרה</button>
+    </section>
+
+    <!-- LISTS -->
+    <section class="screen" id="screen-lists">
+      <h2 style="margin-bottom:16px">רשימות</h2>
+      <div class="section-title">צ'ק-ליסט לפני יציאה</div>
+      <div class="card" id="checklist"></div>
+      <div class="section-title">רשימות נוספות</div>
+      <div id="customLists"></div>
+      <button class="btn btn-secondary btn-block mt-16" onclick="openAddModal('listItem')">+ הוסף פריט</button>
+      <button class="btn btn-secondary btn-block mt-8" onclick="showScreen('more')">← חזרה</button>
+    </section>
+
+    <!-- NOTES -->
+    <section class="screen" id="screen-notes">
+      <h2 style="margin-bottom:16px">הערות משותפות</h2>
+      <div id="notesList"></div>
+      <button class="btn btn-secondary btn-block mt-16" onclick="openAddModal('note')">+ הוסף הערה</button>
+      <button class="btn btn-secondary btn-block mt-8" onclick="showScreen('more')">← חזרה</button>
+    </section>
+
+    <!-- INFO -->
+    <section class="screen" id="screen-info">
+      <h2 style="margin-bottom:16px">מידע שימושי</h2>
+      <div class="card">
+        <div class="card-title">חירום</div>
+        <div class="text-sm mt-8">משטרה / אמבולנס / כיבוי: <strong>911</strong><br>
+        שגרירות ישראל: 800 Second Ave</div>
+      </div>
+      <div class="card">
+        <div class="card-title">אפליקציות מומלצות</div>
+        <div class="text-sm mt-8">Citymapper • Google Maps • MyMTA • Uber/Lyft • Resy</div>
+      </div>
+      <button class="btn btn-secondary btn-block mt-16" onclick="showScreen('more')">← חזרה</button>
+    </section>
+  </main>
+
+  <nav class="bottom">
+    <button class="nav-item active" data-screen="home"><span class="icon">🏠</span><span>היום</span></button>
+    <button class="nav-item" data-screen="schedule"><span class="icon">📅</span><span>לו״ז</span></button>
+    <button class="nav-item" data-screen="tickets"><span class="icon">🎫</span><span>כרטיסים</span></button>
+    <button class="nav-item" data-screen="mustsee"><span class="icon">⭐</span><span>חובה</span></button>
+    <button class="nav-item" data-screen="more"><span class="icon">☰</span><span>עוד</span></button>
+  </nav>
+</div>
+
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h3 id="modalTitle" style="margin-bottom:16px">הוספה</h3>
+    <div id="modalBody"></div>
+    <div class="flex gap-8 mt-16">
+      <button class="btn btn-secondary" style="flex:1" onclick="closeModal()">ביטול</button>
+      <button class="btn btn-primary" style="flex:1" id="modalSave">שמירה</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const defaultData = {
+  events: [
+    {id:1, day:"2027-03-01", time:"14:00", title:"נחיתה ב-JFK", note:"", place:"JFK"},
+    {id:3, day:"2027-03-03", time:"19:00", title:"NYCFC vs Inter Miami", note:"Yankee Stadium", place:"Yankee Stadium"}
+  ],
+  tickets: [{id:1, title:"כרטיסי משחק – NYCFC vs Miami", type:"ספורט", note:"Vivid Seats • 2 כרטיסים", date:"2027-03-03"}],
+  places: [
+    {id:1, name:"Yankee Stadium", category:"ספורט", note:"משחק 3 במרץ", address:"1 E 161st St, Bronx"},
+    {id:2, name:"Central Park", category:"טבע", note:"", address:"Manhattan"}
+  ],
+  checklist: [
+    {id:1, text:"דרכון בתוקף", done:false}, {id:2, text:"ביטוח נסיעות", done:false},
+    {id:3, text:"הזמנת מלון", done:false}, {id:4, text:"כרטיסי טיסה", done:false},
+    {id:5, text:"כרטיסים למשחק", done:true}, {id:6, text:"מטען / כסף", done:false}
+  ],
+  customList: [],
+  mustsee: [
+    {id:1, text:"תצפית Top of the Rock / Empire State", done:false},
+    {id:2, text:"הליכה ב-High Line", done:false},
+    {id:3, text:"פיצה ניו-יורקית אמיתית", done:false},
+    {id:4, text:"Brooklyn Bridge בשקיעה", done:false}
+  ],
+  notes: [],
+  expenses: [],
+  budgetTotal: 0
+};
+
+let data = JSON.parse(localStorage.getItem("nyc-trip-v3")) || defaultData;
+let currentDay = null, modalType = null;
+
+function saveData(){ localStorage.setItem("nyc-trip-v3", JSON.stringify(data)); }
+function formatDate(d){ if(!d) return ""; return new Date(d+"T12:00:00").toLocaleDateString("he-IL",{weekday:"long",day:"numeric",month:"long"}); }
+
+function showScreen(name){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  const el = document.getElementById("screen-"+name);
+  if(el) el.classList.add("active");
+  document.querySelectorAll(".nav-item").forEach(n=>{
+    n.classList.toggle("active", n.dataset.screen===name || (["places","lists","notes","info"].includes(name) && n.dataset.screen==="more"));
+  });
+  if(name==="schedule") renderSchedule();
+  if(name==="tickets") renderTickets();
+  if(name==="mustsee") renderMustsee();
+  if(name==="budget") renderBudget();
+  if(name==="places") renderPlaces();
+  if(name==="lists") renderLists();
+  if(name==="notes") renderNotes();
+  if(name==="home") renderHome();
+}
+
+document.querySelectorAll(".nav-item").forEach(btn=>btn.addEventListener("click",()=>showScreen(btn.dataset.screen)));
+
+// Theme
+(function(){
+  const saved = localStorage.getItem("nyc-theme")||"dark";
+  document.documentElement.setAttribute("data-theme",saved);
+  document.getElementById("themeToggle").textContent = saved==="dark"?"☀️":"🌙";
+})();
+document.getElementById("themeToggle").onclick = ()=>{
+  const next = document.documentElement.getAttribute("data-theme")==="dark"?"light":"dark";
+  document.documentElement.setAttribute("data-theme",next);
+  localStorage.setItem("nyc-theme",next);
+  document.getElementById("themeToggle").textContent = next==="dark"?"☀️":"🌙";
+};
+
+// Live data
+async function loadLiveData(){
+  // Weather - Open Meteo
+  try {
+    const w = await fetch("https://api.open-meteo.com/v1/forecast?latitude=40.71&longitude=-74.01&current=temperature_2m,weather_code&timezone=America/New_York").then(r=>r.json());
+    const code = w.current.weather_code;
+    const icons = {0:"☀️",1:"🌤️",2:"⛅",3:"☁️",45:"🌫️",61:"🌧️",63:"🌧️",65:"🌧️",71:"❄️",73:"❄️",80:"🌦️",95:"⛈️"};
+    document.getElementById("weatherTemp").textContent = Math.round(w.current.temperature_2m) + "°";
+    document.getElementById("weatherDesc").textContent = icons[code] || "🌤️";
+  } catch(e){ document.getElementById("weatherDesc").textContent = "אין קליטה"; }
+
+  // Currency
+  try {
+    const c = await fetch("https://open.er-api.com/v6/latest/USD").then(r=>r.json());
+    document.getElementById("usdRate").textContent = c.rates.ILS ? c.rates.ILS.toFixed(2) : "—";
+  } catch(e){ document.getElementById("usdRate").textContent = "—"; }
+
+  // Time
+  function updateTime(){
+    const now = new Date();
+    const nyc = new Date(now.toLocaleString("en-US",{timeZone:"America/New_York"}));
+    document.getElementById("nycTime").textContent = nyc.toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-digit"});
+    const diff = (nyc.getTime() - now.getTime()) / 3600000;
+    document.getElementById("timeDiff").textContent = diff === 0 ? "אותה שעה" : (diff > 0 ? "+" : "") + Math.round(diff) + " שעות";
+  }
+  updateTime();
+  setInterval(updateTime, 30000);
+}
+
+function renderHome(){
+  const today = new Date().toISOString().slice(0,10);
+  document.getElementById("todayDate").textContent = formatDate(today);
+  const todayEvents = data.events.filter(e=>e.day===today).sort((a,b)=>a.time.localeCompare(b.time));
+  document.getElementById("todayEvents").innerHTML = todayEvents.length ? todayEvents.map(e=>`<div class="flex items-center gap-8 mt-8"><span class="badge time">${e.time}</span><span class="font-bold">${e.title}</span></div>`).join("") : `<div class="text-muted text-sm">אין אירועים להיום</div>`;
+  const upcoming = data.events.filter(e=>e.day>=today).sort((a,b)=>a.day.localeCompare(b.day)||a.time.localeCompare(b.time)).slice(0,3);
+  document.getElementById("upcomingList").innerHTML = upcoming.length ? upcoming.map(e=>`<div class="card"><div class="card-header"><div><div class="card-title">${e.title}</div><div class="card-meta">${formatDate(e.day)} • ${e.time}</div></div><span class="badge">${e.place||""}</span></div></div>`).join("") : `<div class="empty">אין אירועים קרובים</div>`;
+}
+
+function renderSchedule(){
+  const days = [...new Set(data.events.map(e=>e.day))].sort();
+  if(!days.length){ document.getElementById("dayTabs").innerHTML=""; document.getElementById("scheduleContent").innerHTML=`<div class="empty">אין אירועים</div>`; return; }
+  if(!currentDay||!days.includes(currentDay)) currentDay=days[0];
+  document.getElementById("dayTabs").innerHTML = days.map(d=>`<button class="day-tab ${d===currentDay?"active":""}" onclick="currentDay='${d}';renderSchedule()">${formatDate(d).split(" ")[0]}</button>`).join("");
+  const events = data.events.filter(e=>e.day===currentDay).sort((a,b)=>a.time.localeCompare(b.time));
+  document.getElementById("scheduleContent").innerHTML = events.map(e=>`<div class="card"><div class="card-header"><div><div class="card-title">${e.title}</div><div class="card-meta">${e.time}${e.place?" • "+e.place:""}</div></div><button class="icon-btn" style="width:32px;height:32px;font-size:.9rem" onclick="deleteItem('events',${e.id})">🗑️</button></div>${e.note?`<div class="text-sm text-muted">${e.note}</div>`:""}</div>`).join("");
+}
+
+function renderTickets(){
+  document.getElementById("ticketsList").innerHTML = data.tickets.length ? data.tickets.map(t=>`<div class="card"><div class="card-header"><div><div class="card-title">${t.title}</div><div class="card-meta">${t.type}${t.date?" • "+formatDate(t.date):""}</div></div><button class="icon-btn" style="width:32px;height:32px;font-size:.9rem" onclick="deleteItem('tickets',${t.id})">🗑️</button></div>${t.note?`<div class="text-sm text-muted">${t.note}</div>`:""}</div>`).join("") : `<div class="empty">אין כרטיסים</div>`;
+}
+
+function renderMustsee(){
+  document.getElementById("mustseeList").innerHTML = data.mustsee.length ? `<div class="card">${data.mustsee.map(i=>`<div class="list-item"><div class="checkbox ${i.done?"checked":""}" onclick="toggleMust(${i.id})">${i.done?"✓":""}</div><div class="list-text ${i.done?"done":""}">${i.text}</div><button class="icon-btn" style="width:28px;height:28px;font-size:.8rem" onclick="deleteItem('mustsee',${i.id})">🗑️</button></div>`).join("")}</div>` : `<div class="empty">הרשימה ריקה</div>`;
+}
+function toggleMust(id){ const i=data.mustsee.find(x=>x.id===id); if(i){i.done=!i.done;saveData();renderMustsee();} }
+
+function renderBudget(){
+  const total = data.expenses.reduce((s,e)=>s+(e.amount||0),0);
+  document.getElementById("totalSpent").textContent = "$"+total.toFixed(0);
+  document.getElementById("totalBudget").textContent = "$"+(data.budgetTotal||0);
+  document.getElementById("remaining").textContent = "$"+((data.budgetTotal||0)-total).toFixed(0);
+  document.getElementById("budgetList").innerHTML = data.expenses.length ? data.expenses.map(e=>`<div class="card"><div class="card-header"><div><div class="card-title">${e.title}</div><div class="card-meta">${e.category||""}</div></div><div class="font-bold">$${e.amount}</div></div><button class="btn btn-secondary btn-sm" onclick="deleteItem('expenses',${e.id})">מחק</button></div>`).join("") : `<div class="empty">אין הוצאות</div>`;
+}
+
+function renderPlaces(){
+  document.getElementById("placesList").innerHTML = data.places.length ? data.places.map(p=>`<div class="card"><div class="card-header"><div><div class="card-title">${p.name}</div><div class="card-meta">${p.category}${p.address?" • "+p.address:""}</div></div><button class="icon-btn" style="width:32px;height:32px;font-size:.9rem" onclick="deleteItem('places',${p.id})">🗑️</button></div>${p.note?`<div class="text-sm text-muted">${p.note}</div>`:""}<button class="btn btn-secondary btn-sm mt-8" onclick="window.open('https://maps.google.com/?q='+encodeURIComponent('${p.name} ${p.address||"New York"}'),'_blank')">נווט</button></div>`).join("") : `<div class="empty">אין מקומות</div>`;
+}
+
+function renderLists(){
+  document.getElementById("checklist").innerHTML = data.checklist.map(i=>`<div class="list-item"><div class="checkbox ${i.done?"checked":""}" onclick="toggleCheck(${i.id})">${i.done?"✓":""}</div><div class="list-text ${i.done?"done":""}">${i.text}</div></div>`).join("");
+  document.getElementById("customLists").innerHTML = data.customList.length ? `<div class="card">${data.customList.map(i=>`<div class="list-item"><div class="checkbox ${i.done?"checked":""}" onclick="toggleCustom(${i.id})">${i.done?"✓":""}</div><div class="list-text ${i.done?"done":""}">${i.text}</div><button class="icon-btn" style="width:28px;height:28px;font-size:.8rem" onclick="deleteItem('customList',${i.id})">🗑️</button></div>`).join("")}</div>` : `<div class="text-muted text-sm">אין פריטים</div>`;
+}
+function toggleCheck(id){ const i=data.checklist.find(x=>x.id===id); if(i){i.done=!i.done;saveData();renderLists();} }
+function toggleCustom(id){ const i=data.customList.find(x=>x.id===id); if(i){i.done=!i.done;saveData();renderLists();} }
+
+function renderNotes(){
+  document.getElementById("notesList").innerHTML = data.notes.length ? data.notes.map(n=>`<div class="card"><div>${n.text}</div><div class="text-sm text-muted mt-8">${n.date||""} <button style="background:none;border:none;color:var(--danger);cursor:pointer" onclick="deleteItem('notes',${n.id})">מחק</button></div></div>`).join("") : `<div class="empty">אין הערות</div>`;
+}
+
+function deleteItem(type,id){ if(!confirm("למחוק?")) return; data[type]=data[type].filter(i=>i.id!==id); saveData();
+  if(type==="events") renderSchedule(); if(type==="tickets") renderTickets(); if(type==="mustsee") renderMustsee();
+  if(type==="expenses") renderBudget(); if(type==="notes") renderNotes(); if(type==="places") renderPlaces(); if(type==="customList") renderLists();
+  renderHome();
+}
+
+function openAddModal(type){
+  modalType=type; const body=document.getElementById("modalBody"); const title=document.getElementById("modalTitle");
+  if(type==="event"){ title.textContent="הוסף אירוע"; body.innerHTML=`<label>כותרת</label><input id="f-title"><label>תאריך</label><input type="date" id="f-day"><label>שעה</label><input type="time" id="f-time" value="12:00"><label>מקום</label><input id="f-place"><label>הערה</label><textarea id="f-note"></textarea>`; }
+  else if(type==="ticket"){ title.textContent="הוסף כרטיס"; body.innerHTML=`<label>כותרת</label><input id="f-title"><label>סוג</label><input id="f-type"><label>תאריך</label><input type="date" id="f-date"><label>הערה</label><textarea id="f-note"></textarea>`; }
+  else if(type==="place"){ title.textContent="הוסף מקום"; body.innerHTML=`<label>שם</label><input id="f-name"><label>קטגוריה</label><input id="f-category"><label>כתובת</label><input id="f-address"><label>הערה</label><textarea id="f-note"></textarea>`; }
+  else if(type==="mustsee"){ title.textContent="הוסף לחובה"; body.innerHTML=`<label>מה?</label><input id="f-text">`; }
+  else if(type==="listItem"){ title.textContent="הוסף לרשימה"; body.innerHTML=`<label>פריט</label><input id="f-text">`; }
+  else if(type==="note"){ title.textContent="הוסף הערה"; body.innerHTML=`<label>הערה</label><textarea id="f-text"></textarea>`; }
+  else if(type==="expense"){ title.textContent="הוסף הוצאה"; body.innerHTML=`<label>תיאור</label><input id="f-title"><label>סכום ($)</label><input type="number" id="f-amount"><label>קטגוריה</label><input id="f-category">`; }
+  else if(type==="budgetSet"){ title.textContent="הגדר תקציב"; body.innerHTML=`<label>תקציב כולל ($)</label><input type="number" id="f-budget" value="${data.budgetTotal||''}">`; }
+  document.getElementById("modal").classList.add("open");
+}
+function closeModal(){ document.getElementById("modal").classList.remove("open"); modalType=null; }
+
+document.getElementById("modalSave").onclick = ()=>{
+  const id=Date.now();
+  if(modalType==="event"){ const t=document.getElementById("f-title").value.trim(),d=document.getElementById("f-day").value; if(!t||!d)return alert("חסר"); data.events.push({id,title:t,day:d,time:document.getElementById("f-time").value||"12:00",place:document.getElementById("f-place").value.trim(),note:document.getElementById("f-note").value.trim()}); }
+  else if(modalType==="ticket"){ const t=document.getElementById("f-title").value.trim(); if(!t)return alert("חסר"); data.tickets.push({id,title:t,type:document.getElementById("f-type").value.trim()||"כללי",date:document.getElementById("f-date").value,note:document.getElementById("f-note").value.trim()}); }
+  else if(modalType==="place"){ const n=document.getElementById("f-name").value.trim(); if(!n)return alert("חסר"); data.places.push({id,name:n,category:document.getElementById("f-category").value.trim()||"כללי",address:document.getElementById("f-address").value.trim(),note:document.getElementById("f-note").value.trim()}); }
+  else if(modalType==="mustsee"){ const t=document.getElementById("f-text").value.trim(); if(!t)return alert("חסר"); data.mustsee.push({id,text:t,done:false}); }
+  else if(modalType==="listItem"){ const t=document.getElementById("f-text").value.trim(); if(!t)return alert("חסר"); data.customList.push({id,text:t,done:false}); }
+  else if(modalType==="note"){ const t=document.getElementById("f-text").value.trim(); if(!t)return alert("חסר"); data.notes.push({id,text:t,date:new Date().toLocaleDateString("he-IL")}); }
+  else if(modalType==="expense"){ const t=document.getElementById("f-title").value.trim(),a=parseFloat(document.getElementById("f-amount").value); if(!t||isNaN(a))return alert("חסר"); data.expenses.push({id,title:t,amount:a,category:document.getElementById("f-category").value.trim()}); }
+  else if(modalType==="budgetSet"){ data.budgetTotal=parseFloat(document.getElementById("f-budget").value)||0; }
+  saveData(); closeModal();
+  if(modalType==="event") showScreen("schedule"); else if(modalType==="ticket") showScreen("tickets");
+  else if(modalType==="mustsee") showScreen("mustsee"); else if(["expense","budgetSet"].includes(modalType)) showScreen("budget");
+  else if(modalType==="note") showScreen("notes"); else if(modalType==="place") showScreen("places");
+  else if(modalType==="listItem") showScreen("lists"); else renderHome();
+};
+document.getElementById("modal").onclick = e=>{ if(e.target.id==="modal") closeModal(); };
+
+if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+loadLiveData();
+renderHome();
+</script>
+</body>
+</html>
