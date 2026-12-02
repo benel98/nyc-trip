@@ -273,17 +273,17 @@
     .pin .dot .ico { width:58%; height:58%; stroke-width:2.3; }
     .pin.curated .dot { --s:22px; background:#fff; color:var(--c); border:2.5px solid var(--c); }
     .pin.hotel .dot { --s:36px; background:var(--gold); color:#0e1a3a; border-color:#0e1a3a; }
-    .pin.stop .dot { --s:28px; border-width:2.5px; font-size:.85rem; }
+    .pin.rstop .dot { --s:28px; border-width:2.5px; font-size:.85rem; }
     /* far: small dots, no icons (hotel and route numbers stay readable) */
     .z-far .pin.own .dot { --s:13px; border-width:2px; }
     .z-far .pin.curated .dot { --s:11px; border-width:2.5px; }
     .z-far .pin.hotel .dot { --s:24px; }
-    .z-far .pin.stop .dot { --s:20px; font-size:.68rem; border-width:2px; }
+    .z-far .pin.rstop .dot { --s:20px; font-size:.68rem; border-width:2px; }
     .z-far .pin.own .dot > *, .z-far .pin.curated .dot > * { display:none; }
     .z-mid .pin.own .dot { --s:19px; }
     .z-mid .pin.curated .dot { --s:16px; }
     .z-mid .pin.hotel .dot { --s:30px; }
-    .z-mid .pin.stop .dot { --s:24px; font-size:.75rem; }
+    .z-mid .pin.rstop .dot { --s:24px; font-size:.75rem; }
     .z-mid .pin.curated .dot > * { display:none; }
     .pin.sel .dot { transform:scale(1.35); box-shadow:0 0 0 4px rgba(244,183,63,.65), 0 3px 10px rgba(10,18,48,.35); }
     .z-far .pin.sel .dot > *, .z-mid .pin.sel .dot > * { display:flex; }
@@ -1436,7 +1436,7 @@ function renderMapData(){
     const evs = data.events.filter(e=>e.day===mapState.routeDay).sort((a,b)=>a.time.localeCompare(b.time));
     let n = 0;
     evs.forEach(e=>{ const ll = eventLL(e); if(!ll) return; n++; routeLL.push(ll);
-      add(makePin("stop"+(mapState.sel==="e:"+e.id?" sel":""), color, String(n), `${n}. ${e.title}`, ()=>openMapCard("e:"+e.id)), ll, 6); });
+      add(makePin("rstop"+(mapState.sel==="e:"+e.id?" sel":""), color, String(n), `${n}. ${e.title}`, ()=>openMapCard("e:"+e.id)), ll, 6); });
     map.getSource("trip-route").setData(routeLL.length>1 ? {type:"FeatureCollection",features:[{type:"Feature",properties:{c:color},geometry:{type:"LineString",coordinates:routeLL}}]} : emptyFC);
   } else map.getSource("trip-route").setData(emptyFC);
   if(mapState.me){ const el=document.createElement("div"); el.className="me-dot"; el.setAttribute("aria-label","המיקום שלי"); add(el, mapState.me, 7); }
