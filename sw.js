@@ -1,5 +1,5 @@
 // Bump CACHE_VERSION on every change to any cached file, so installed phones pick it up.
-const CACHE_VERSION = "v6";
+const CACHE_VERSION = "v7";
 const CACHE_NAME = "nyc-trip-" + CACHE_VERSION;
 const ASSETS = [
   "./",
@@ -75,6 +75,7 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // weather / exchange-rate APIs are handled in the page
+  if (url.pathname.startsWith("/__/")) return; // Firebase sign-in helper, proxied by Netlify
   if (req.mode === "navigate") {
     event.respondWith(networkFirstWithTimeout(req));
   } else {
