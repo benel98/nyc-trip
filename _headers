@@ -1,0 +1,6 @@
+/vendor/*
+  Cache-Control: public, max-age=86400
+/vendor/maplibre/*.mjs
+  Content-Type: text/javascript; charset=utf-8
+/vendor/*.js
+  Content-Type: text/javascript; charset=utf-8
