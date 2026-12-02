@@ -12,95 +12,139 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-title" content="NYC Trip" />
   <style>
+    @font-face { font-family:"Heebo"; src:url(fonts/heebo-hebrew.woff2) format("woff2"); font-weight:100 900; font-display:swap; unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F; }
+    @font-face { font-family:"Heebo"; src:url(fonts/heebo-latin.woff2) format("woff2"); font-weight:100 900; font-display:swap; unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+
     :root {
-      --bg: #0a0a0a; --bg-card: #141414; --bg-elevated: #1c1c1c;
-      --text: #f5f5f5; --text-muted: #a0a0a0; --accent: #f5c518;
-      --accent-dim: #c9a012; --border: #2a2a2a; --success: #34c759;
-      --danger: #ff453a; --radius: 16px;
-      --font-display: "SF Pro Display","Helvetica Neue",Helvetica,Arial,sans-serif;
-      --font-body: "SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;
-      --shadow: 0 8px 30px rgba(0,0,0,0.4);
+      --taxi:#ffc20e; --street:#0b6b45; --brick:#a8432f; --asphalt:#15171b; --night:#0c1424;
+      --line-red:#ee352e; --line-orange:#ff6319; --line-green:#00933c; --line-blue:#0039a6; --line-purple:#b933ad; --line-lime:#5aa832; --line-brown:#8a5a2b;
+      --bg:#111316; --bg-card:#1a1d22; --bg-elevated:#23272e;
+      --text:#f3f1ec; --text-muted:#9aa0a8; --border:#2c3138;
+      --accent:var(--taxi); --accent-ink:#ffc20e; --on-accent:#15171b;
+      --success:#3ddc84; --danger:#ff5a4f; --radius:12px;
+      --font:"Heebo","Helvetica Neue",Helvetica,Arial,sans-serif;
+      --shadow:none;
     }
     [data-theme="light"] {
-      --bg: #f2f2f7; --bg-card: #fff; --bg-elevated: #f9f9fb;
-      --text: #1c1c1e; --text-muted: #6c6c70; --accent: #e6a800;
-      --border: #e5e5ea; --shadow: 0 8px 30px rgba(0,0,0,0.08);
+      --bg:#e6e8ec; --bg-card:#ffffff; --bg-elevated:#f1f2f4;
+      --text:#15171b; --text-muted:#5a6068; --border:#d3d6db;
+      --accent-ink:#8a5a00; --success:#1f8a4c; --danger:#c8372d;
+      --shadow:0 1px 0 rgba(0,0,0,.04);
     }
     * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
     html { font-size:16px; height:100%; }
-    body { font-family:var(--font-body); background:var(--bg); color:var(--text); min-height:100%; line-height:1.5; overflow-x:hidden; transition:background .3s,color .3s; }
-    h1,h2,h3 { font-family:var(--font-display); font-weight:700; letter-spacing:-0.03em; }
-    h2 { font-size:1.35rem; } h3 { font-size:1.1rem; }
+    body { font-family:var(--font); background:var(--bg); color:var(--text); min-height:100%; line-height:1.5; overflow-x:hidden; transition:background .25s,color .25s; }
+    h1,h2,h3 { font-family:var(--font); font-weight:800; letter-spacing:-0.01em; }
+    h2 { font-size:1.45rem; } h3 { font-size:1.1rem; }
+    :focus-visible { outline:3px solid var(--taxi); outline-offset:2px; }
     .app { max-width:480px; margin:0 auto; min-height:100vh; display:flex; flex-direction:column; }
-    header { position:sticky; top:0; z-index:100; background:rgba(10,10,10,.85); backdrop-filter:blur(20px); border-bottom:1px solid var(--border); padding:12px 20px; display:flex; align-items:center; justify-content:space-between; }
-    [data-theme="light"] header { background:rgba(242,242,247,.85); }
+
+    /* header: taxi checker strip along the bottom edge */
+    header { position:sticky; top:0; z-index:100; background:rgba(17,19,22,.92); backdrop-filter:blur(16px); padding:10px 18px 14px; display:flex; align-items:center; justify-content:space-between; }
+    header::after { content:""; position:absolute; inset-inline:0; bottom:0; height:6px; background:repeating-conic-gradient(#15171b 0 25%, #ffc20e 0 50%) 0 0/12px 12px; }
+    [data-theme="light"] header { background:rgba(230,232,236,.94); }
     .logo { display:flex; align-items:center; gap:10px; }
-    .logo-icon { font-size:1.6rem; }
-    .logo-text { font-family:var(--font-display); font-weight:800; font-size:1.25rem; letter-spacing:-0.04em; }
-    .logo-text span { color:var(--accent); }
-    .icon-btn { width:40px; height:40px; border-radius:50%; border:none; background:var(--bg-elevated); color:var(--text); display:flex; align-items:center; justify-content:center; font-size:1.1rem; cursor:pointer; }
-    main { flex:1; padding:16px 16px 100px; overflow-y:auto; }
-    .screen { display:none; animation:fadeIn .35s ease; }
+    .logo-mark { width:36px; height:36px; border-radius:50%; display:block; }
+    .logo-text { font-weight:900; font-size:1.3rem; letter-spacing:.02em; }
+    .logo-text span { color:var(--accent-ink); }
+    [data-theme="dark"] .logo-text span, :root:not([data-theme]) .logo-text span { text-shadow:0 0 14px rgba(255,194,14,.55); }
+    .icon-btn { width:40px; height:40px; border-radius:50%; border:1px solid var(--border); background:var(--bg-elevated); color:var(--text); display:flex; align-items:center; justify-content:center; font-size:1.1rem; cursor:pointer; }
+    main { flex:1; padding:18px 16px 110px; overflow-y:auto; }
+    .screen { display:none; animation:screenIn .16s ease-out; }
     .screen.active { display:block; }
-    @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
-    .card { background:var(--bg-card); border-radius:var(--radius); border:1px solid var(--border); padding:16px; margin-bottom:12px; box-shadow:var(--shadow); }
-    .card-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px; }
-    .card-title { font-weight:700; font-size:1.05rem; }
+    @keyframes screenIn { from{opacity:0} to{opacity:1} }
+
+    .card { background:var(--bg-card); border-radius:var(--radius); border:1px solid var(--border); padding:14px 16px; margin-bottom:10px; box-shadow:var(--shadow); }
+    .card-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:6px; gap:10px; }
+    .card-title { font-weight:800; font-size:1.05rem; }
     .card-meta { font-size:.85rem; color:var(--text-muted); }
-    .badge { display:inline-block; padding:3px 10px; border-radius:20px; font-size:.75rem; font-weight:600; background:rgba(245,197,24,.15); color:var(--accent); }
-    .badge.time { background:rgba(52,199,89,.15); color:var(--success); }
-    .today-banner { background:linear-gradient(135deg,#1a1a1a,#2a2200); border:1px solid var(--accent-dim); border-radius:var(--radius); padding:18px; margin-bottom:16px; }
-    [data-theme="light"] .today-banner { background:linear-gradient(135deg,#fff8e1,#fff3c4); }
-    .today-label { font-size:.8rem; font-weight:600; color:var(--accent); text-transform:uppercase; letter-spacing:.05em; margin-bottom:4px; }
-    .today-date { font-size:1.4rem; font-weight:800; margin-bottom:12px; }
-    .section-title { font-size:.85rem; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:.06em; margin:24px 0 12px; display:flex; align-items:center; gap:8px; }
-    .section-title::after { content:""; flex:1; height:1px; background:var(--border); }
-    nav.bottom { position:fixed; bottom:0; left:0; right:0; max-width:480px; margin:0 auto; background:rgba(10,10,10,.92); backdrop-filter:blur(20px); border-top:1px solid var(--border); display:flex; justify-content:space-around; padding:8px 0 28px; z-index:100; }
-    [data-theme="light"] nav.bottom { background:rgba(255,255,255,.92); }
-    .nav-item { display:flex; flex-direction:column; align-items:center; gap:4px; background:none; border:none; color:var(--text-muted); font-size:.7rem; font-weight:500; cursor:pointer; padding:6px 10px; }
-    .nav-item.active { color:var(--accent); }
-    .nav-item .icon { font-size:1.3rem; }
+    .badge { display:inline-block; padding:2px 10px; border-radius:6px; font-size:.78rem; font-weight:700; background:rgba(168,67,47,.16); color:var(--accent-ink); }
+    .badge.time { background:var(--asphalt); color:var(--taxi); border:1px solid rgba(255,194,14,.45); font-variant-numeric:tabular-nums; letter-spacing:.04em; }
+
+    /* the one loud thing: dusk skyline over today's plan */
+    .today-banner { position:relative; overflow:hidden; color:#fff; border-radius:16px; padding:18px 18px 96px; margin-bottom:18px; background:linear-gradient(180deg,#0c1424 0%,#1c2a4c 42%,#8e3b4a 74%,#e0793a 92%,#ffc20e 100%); }
+    .today-label { font-size:.85rem; font-weight:700; color:var(--taxi); margin-bottom:2px; }
+    .today-date { font-size:1.75rem; font-weight:900; line-height:1.15; margin-bottom:12px; }
+    .today-banner .text-muted { color:rgba(255,255,255,.72); }
+    .skyline { position:absolute; inset-inline:0; bottom:0; width:100%; height:92px; display:block; pointer-events:none; }
+    .skyline .win { fill:#ffc20e; opacity:0; animation:winOn .5s ease-out forwards; animation-delay:calc(.35s + var(--i) * 55ms); }
+    @keyframes winOn { to { opacity:.9; } }
+
+    /* section headings as green street signs */
+    .section-title { display:inline-block; background:var(--street); color:#fff; font-weight:800; font-size:.9rem; line-height:1.2; padding:5px 14px; border-radius:6px; box-shadow:inset 0 0 0 2px var(--street), inset 0 0 0 3.5px #fff; margin:22px 0 12px; }
+
+    nav.bottom { position:fixed; bottom:0; left:0; right:0; max-width:480px; margin:0 auto; background:var(--bg); border-top:1px solid var(--border); display:flex; justify-content:space-around; padding:8px 0 24px; z-index:100; }
+    [data-theme="light"] nav.bottom { background:#fff; }
+    .nav-item { display:flex; flex-direction:column; align-items:center; gap:3px; background:none; border:none; color:var(--text-muted); font-family:inherit; font-size:.72rem; font-weight:600; cursor:pointer; padding:2px 10px; }
+    .nav-item .bullet { width:38px; height:38px; border-radius:50%; display:flex; align-items:center; justify-content:center; transition:background .15s,color .15s; }
+    .nav-item.active { color:var(--text); font-weight:800; }
+    .nav-item.active .bullet { background:var(--taxi); color:var(--on-accent); }
+    .ico { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+
     .list-item { display:flex; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid var(--border); }
     .list-item:last-child { border-bottom:none; }
-    .checkbox { width:22px; height:22px; border-radius:6px; border:2px solid var(--border); display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0; }
-    .checkbox.checked { background:var(--accent); border-color:var(--accent); color:#000; }
+    .checkbox { width:24px; height:24px; border-radius:6px; border:2px solid var(--text-muted); display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0; font-weight:900; }
+    .checkbox.checked { background:var(--street); border-color:var(--street); color:#fff; }
     .list-text { flex:1; }
     .list-text.done { text-decoration:line-through; color:var(--text-muted); }
+
     .info-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-    .info-card { background:var(--bg-elevated); border-radius:12px; padding:14px; text-align:center; cursor:pointer; }
-    .info-card .icon { font-size:1.6rem; margin-bottom:6px; }
-    .info-card .label { font-size:.8rem; color:var(--text-muted); }
+    .info-card { background:var(--bg-card); border:1px solid var(--border); border-radius:10px; padding:14px 12px; display:flex; align-items:center; gap:12px; cursor:pointer; }
+    .info-card .label { font-size:.95rem; font-weight:700; }
+    .bullet.line { width:40px; height:40px; border-radius:50%; background:var(--c, var(--line-blue)); color:#fff; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
     .empty { text-align:center; padding:40px 20px; color:var(--text-muted); }
-    .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:12px 20px; border-radius:12px; border:none; font-weight:600; font-size:.95rem; cursor:pointer; }
-    .btn-primary { background:var(--accent); color:#000; }
+
+    .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:13px 20px; border-radius:10px; border:none; font-family:inherit; font-weight:800; font-size:.95rem; cursor:pointer; }
+    .btn-primary { background:var(--taxi); color:var(--on-accent); }
     .btn-secondary { background:var(--bg-elevated); color:var(--text); border:1px solid var(--border); }
     .btn-block { width:100%; }
     .btn-sm { padding:8px 14px; font-size:.85rem; }
-    input,textarea,select { width:100%; padding:12px 14px; border-radius:12px; border:1px solid var(--border); background:var(--bg-elevated); color:var(--text); font-size:1rem; font-family:inherit; margin-bottom:12px; }
+    input,textarea,select { width:100%; padding:12px 14px; border-radius:10px; border:1px solid var(--border); background:var(--bg-elevated); color:var(--text); font-size:1rem; font-family:inherit; margin-bottom:12px; }
+    input:focus,textarea:focus,select:focus { border-color:var(--taxi); outline:none; box-shadow:0 0 0 3px rgba(255,194,14,.3); }
     textarea { min-height:80px; resize:vertical; }
-    label { display:block; font-size:.85rem; font-weight:600; margin-bottom:6px; color:var(--text-muted); }
+    label { display:block; font-size:.85rem; font-weight:700; margin-bottom:6px; color:var(--text-muted); }
+
     .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.7); z-index:200; display:none; align-items:flex-end; justify-content:center; }
     .modal-overlay.open { display:flex; }
-    .modal { background:var(--bg-card); border-radius:24px 24px 0 0; width:100%; max-width:480px; padding:24px 20px 40px; max-height:85vh; overflow-y:auto; animation:slideUp .35s ease; }
+    .modal { background:var(--bg-card); border-radius:20px 20px 0 0; width:100%; max-width:480px; padding:22px 20px 40px; max-height:85vh; overflow-y:auto; animation:slideUp .28s ease-out; border-top:4px solid var(--taxi); }
     @keyframes slideUp { from{transform:translateY(100%)} to{transform:translateY(0)} }
-    .modal-handle { width:40px; height:4px; background:var(--border); border-radius:2px; margin:0 auto 20px; }
-    .day-tabs { display:flex; gap:8px; overflow-x:auto; padding-bottom:8px; margin-bottom:16px; scrollbar-width:none; }
+    .modal-handle { width:40px; height:4px; background:var(--border); border-radius:2px; margin:0 auto 18px; }
+
+    /* day picker: one subway bullet per day, coloured by weekday */
+    .day-tabs { display:flex; gap:10px; overflow-x:auto; padding:2px 2px 10px; margin-bottom:14px; scrollbar-width:none; }
     .day-tabs::-webkit-scrollbar { display:none; }
-    .day-tab { flex-shrink:0; padding:10px 16px; border-radius:12px; background:var(--bg-elevated); border:1px solid var(--border); font-weight:600; font-size:.9rem; cursor:pointer; }
-    .day-tab.active { background:var(--accent); color:#000; border-color:var(--accent); }
-    .live-row { display:flex; gap:10px; margin-bottom:16px; }
-    .live-box { flex:1; background:var(--bg-elevated); border-radius:12px; padding:12px; text-align:center; }
-    .live-box .label { font-size:.75rem; color:var(--text-muted); }
-    .live-box .value { font-weight:800; font-size:1.15rem; }
-    .tip-card { border-right:3px solid var(--accent); }
-    .text-muted { color:var(--text-muted); } .text-sm { font-size:.85rem; } .font-bold { font-weight:700; }
+    .day-tab { flex-shrink:0; background:none; border:none; font-family:inherit; color:var(--text-muted); display:flex; flex-direction:column; align-items:center; gap:4px; cursor:pointer; padding:2px 2px 0; }
+    .day-tab .bullet { width:46px; height:46px; border-radius:50%; background:var(--c); color:#fff; font-weight:900; font-size:1.1rem; display:flex; align-items:center; justify-content:center; opacity:.62; transition:opacity .15s,box-shadow .15s; }
+    .day-tab .wd { font-size:.75rem; font-weight:700; }
+    .day-tab.active { color:var(--text); }
+    .day-tab.active .bullet { opacity:1; box-shadow:0 0 0 3px var(--bg), 0 0 0 5.5px var(--c); }
+
+    .live-row { display:flex; gap:8px; margin-bottom:6px; }
+    .live-box { flex:1; background:var(--bg-card); border:1px solid var(--border); border-radius:10px; padding:10px 8px; text-align:center; }
+    .live-box .label { font-size:.75rem; color:var(--text-muted); font-weight:600; }
+    .live-box .value { font-weight:900; font-size:1.2rem; font-variant-numeric:tabular-nums; }
+
+    .tip-card { border-inline-start:5px solid var(--brick); border-radius:6px var(--radius) var(--radius) 6px; }
+    [dir="rtl"] .tip-card { border-radius:var(--radius) 6px 6px var(--radius); }
+
+    /* tickets: stub stripe plus a punched notch */
+    .card.ticket { position:relative; border-inline-start:6px solid var(--brick); border-radius:8px; }
+    .card.ticket::after { content:""; position:absolute; top:50%; inset-inline-end:-9px; width:16px; height:16px; margin-top:-8px; border-radius:50%; background:var(--bg); border:1px solid var(--border); }
+
+    .text-muted { color:var(--text-muted); } .text-sm { font-size:.85rem; } .font-bold { font-weight:800; }
     .mt-8 { margin-top:8px; } .mt-16 { margin-top:16px; } .flex { display:flex; } .gap-8 { gap:8px; } .items-center { align-items:center; } .justify-between { justify-content:space-between; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation:none !important; transition:none !important; }
+      .skyline .win { opacity:.9; }
+    }
   </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-6h4v6"/></symbol><symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol><symbol id="i-ticket" viewBox="0 0 24 24"><path d="M3 8.5a2 2 0 0 0 0 7V18h18v-2.5a2 2 0 0 1 0-7V6H3z"/><path d="M14 6v12" stroke-dasharray="2 2"/></symbol><symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9 6.8 19.7l1-5.9L3.5 9.7l5.9-.8z"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol><symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18"/><circle cx="16.5" cy="14.5" r="1.1"/></symbol><symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3.5a6 6 0 0 0-3.4 10.9c.6.5.9 1.2.9 1.9V16.5h5v-.2c0-.7.3-1.4.9-1.9A6 6 0 0 0 12 3.5z"/></symbol><symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="m8 12.3 2.8 2.8L16.2 9.5"/></symbol><symbol id="i-note" viewBox="0 0 24 24"><path d="M6 3.5h9l3.5 3.5V20.5H6z"/><path d="M14.5 3.5V7.5h4M9 12h6M9 15.5h6"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8v.2"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol></defs></svg>
 <div class="app">
   <header>
-    <div class="logo"><div class="logo-icon">🗽</div><div class="logo-text">NYC <span>Trip</span></div></div>
+    <div class="logo"><img class="logo-mark" src="icons/icon-192.png" alt="" width="36" height="36"><div class="logo-text">NYC <span>Trip</span></div></div>
     <button class="icon-btn" id="themeToggle">🌙</button>
   </header>
 
@@ -111,12 +155,13 @@
         <div class="today-label">היום</div>
         <div class="today-date" id="todayDate">—</div>
         <div id="todayEvents"></div>
+        <svg class="skyline" viewBox="0 0 400 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false"><rect x="10" y="50" width="24" height="70" fill="#141c34"/><rect x="46" y="34" width="20" height="86" fill="#141c34"/><rect x="96" y="42" width="22" height="78" fill="#141c34"/><rect x="150" y="30" width="18" height="90" fill="#141c34"/><rect x="200" y="36" width="26" height="84" fill="#141c34"/><rect x="250" y="32" width="20" height="88" fill="#141c34"/><rect x="300" y="46" width="24" height="74" fill="#141c34"/><rect x="352" y="38" width="26" height="82" fill="#141c34"/><rect x="0" y="80" width="28" height="40" fill="#070b14"/><rect x="28" y="60" width="22" height="60" fill="#070b14"/><rect x="50" y="74" width="30" height="46" fill="#070b14"/><rect x="80" y="46" width="20" height="74" fill="#070b14"/><rect x="100" y="68" width="26" height="52" fill="#070b14"/><rect x="170" y="54" width="22" height="66" fill="#070b14"/><rect x="192" y="72" width="28" height="48" fill="#070b14"/><rect x="220" y="40" width="24" height="80" fill="#070b14"/><rect x="244" y="66" width="22" height="54" fill="#070b14"/><rect x="266" y="52" width="30" height="68" fill="#070b14"/><rect x="296" y="76" width="20" height="44" fill="#070b14"/><rect x="316" y="44" width="26" height="76" fill="#070b14"/><rect x="342" y="70" width="22" height="50" fill="#070b14"/><rect x="364" y="58" width="36" height="62" fill="#070b14"/><rect x="126" y="62" width="44" height="58" fill="#070b14"/><rect x="134" y="42" width="28" height="78" fill="#070b14"/><rect x="142" y="28" width="12" height="92" fill="#070b14"/><polygon points="146,28 154,28 150,8" fill="#070b14"/><polygon points="220,40 244,40 232,20" fill="#070b14"/><rect x="59" y="66" width="1.2" height="8" fill="#070b14"/><rect x="66.8" y="66" width="1.2" height="8" fill="#070b14"/><rect x="58" y="54" width="10" height="12" fill="#070b14"/><polygon points="57,54 69,54 63,47" fill="#070b14"/><rect x="273" y="44" width="1.2" height="8" fill="#070b14"/><rect x="280.8" y="44" width="1.2" height="8" fill="#070b14"/><rect x="272" y="32" width="10" height="12" fill="#070b14"/><polygon points="271,32 283,32 277,25" fill="#070b14"/><rect class="win" style="--i:0" x="254.5" y="109" width="2.4" height="3.6"/><rect class="win" style="--i:1" x="326.5" y="96" width="2.4" height="3.6"/><rect class="win" style="--i:2" x="254.5" y="73" width="2.4" height="3.6"/><rect class="win" style="--i:3" x="174.0" y="88" width="2.4" height="3.6"/><rect class="win" style="--i:4" x="381.0" y="101" width="2.4" height="3.6"/><rect class="win" style="--i:5" x="157.5" y="94" width="2.4" height="3.6"/><rect class="win" style="--i:6" x="38.5" y="103" width="2.4" height="3.6"/><rect class="win" style="--i:7" x="359.0" y="104" width="2.4" height="3.6"/><rect class="win" style="--i:8" x="45.0" y="67" width="2.4" height="3.6"/><rect class="win" style="--i:9" x="237.0" y="110" width="2.4" height="3.6"/><rect class="win" style="--i:10" x="10.5" y="87" width="2.4" height="3.6"/><rect class="win" style="--i:11" x="174.0" y="79" width="2.4" height="3.6"/><rect class="win" style="--i:12" x="138.0" y="76" width="2.4" height="3.6"/><rect class="win" style="--i:13" x="138.0" y="94" width="2.4" height="3.6"/><rect class="win" style="--i:14" x="54.0" y="90" width="2.4" height="3.6"/><rect class="win" style="--i:15" x="110.5" y="102" width="2.4" height="3.6"/><rect class="win" style="--i:16" x="174.0" y="70" width="2.4" height="3.6"/><rect class="win" style="--i:17" x="289.5" y="68" width="2.4" height="3.6"/><rect class="win" style="--i:18" x="130.0" y="78" width="2.4" height="3.6"/><rect class="win" style="--i:19" x="149.5" y="69" width="2.4" height="3.6"/><rect class="win" style="--i:20" x="84.0" y="89" width="2.4" height="3.6"/><rect class="win" style="--i:21" x="270.0" y="68" width="2.4" height="3.6"/><rect class="win" style="--i:22" x="156.0" y="87" width="2.4" height="3.6"/><rect class="win" style="--i:23" x="381.0" y="74" width="2.4" height="3.6"/><rect class="win" style="--i:24" x="276.5" y="77" width="2.4" height="3.6"/><rect class="win" style="--i:25" x="306.5" y="92" width="2.4" height="3.6"/><rect class="win" style="--i:26" x="138.0" y="85" width="2.4" height="3.6"/><rect class="win" style="--i:27" x="32.0" y="103" width="2.4" height="3.6"/><rect class="win" style="--i:28" x="17.0" y="96" width="2.4" height="3.6"/><rect class="win" style="--i:29" x="4.0" y="105" width="2.4" height="3.6"/><rect class="win" style="--i:30" x="300.0" y="101" width="2.4" height="3.6"/><rect class="win" style="--i:31" x="84.0" y="98" width="2.4" height="3.6"/><rect class="win" style="--i:32" x="32.0" y="94" width="2.4" height="3.6"/><rect class="win" style="--i:33" x="17.0" y="105" width="2.4" height="3.6"/><rect class="win" style="--i:34" x="151.0" y="76" width="2.4" height="3.6"/><rect class="win" style="--i:35" x="180.5" y="79" width="2.4" height="3.6"/><rect class="win" style="--i:36" x="261.0" y="91" width="2.4" height="3.6"/><rect class="win" style="--i:37" x="346.0" y="113" width="2.4" height="3.6"/><rect class="win" style="--i:38" x="230.5" y="83" width="2.4" height="3.6"/><rect class="win" style="--i:39" x="368.0" y="65" width="2.4" height="3.6"/><rect class="win" style="--i:40" x="224.0" y="110" width="2.4" height="3.6"/><rect class="win" style="--i:41" x="230.5" y="110" width="2.4" height="3.6"/><rect class="win" style="--i:42" x="261.0" y="109" width="2.4" height="3.6"/><rect class="win" style="--i:43" x="157.5" y="67" width="2.4" height="3.6"/><rect class="win" style="--i:44" x="23.5" y="87" width="2.4" height="3.6"/><rect class="win" style="--i:45" x="224.0" y="65" width="2.4" height="3.6"/></svg>
       </div>
 
       <div class="live-row">
         <div class="live-box">
           <div class="label">מזג אוויר</div>
-          <div class="value" id="weatherTemp">—°</div>
+          <div class="value" id="weatherTemp">—</div>
           <div class="text-sm text-muted" id="weatherDesc">טוען...</div>
         </div>
         <div class="live-box">
@@ -136,12 +181,12 @@
 
       <div class="section-title">גישה מהירה</div>
       <div class="info-grid">
-        <div class="info-card" onclick="showScreen('schedule')"><div class="icon">📅</div><div class="label">לוח זמנים</div></div>
-        <div class="info-card" onclick="showScreen('tickets')"><div class="icon">🎫</div><div class="label">כרטיסים</div></div>
-        <div class="info-card" onclick="showScreen('mustsee')"><div class="icon">⭐</div><div class="label">חובה לראות</div></div>
-        <div class="info-card" onclick="showScreen('budget')"><div class="icon">💰</div><div class="label">תקציב</div></div>
-        <div class="info-card" onclick="showScreen('tips')"><div class="icon">💡</div><div class="label">טיפים</div></div>
-        <div class="info-card" onclick="showScreen('more')"><div class="icon">☰</div><div class="label">עוד</div></div>
+        <div class="info-card" onclick="showScreen('schedule')"><span class="bullet line" style="--c:var(--line-red)"><svg class="ico" aria-hidden="true"><use href="#i-calendar"/></svg></span><div class="label">לוח זמנים</div></div>
+        <div class="info-card" onclick="showScreen('tickets')"><span class="bullet line" style="--c:var(--line-blue)"><svg class="ico" aria-hidden="true"><use href="#i-ticket"/></svg></span><div class="label">כרטיסים</div></div>
+        <div class="info-card" onclick="showScreen('mustsee')"><span class="bullet line" style="--c:var(--line-orange)"><svg class="ico" aria-hidden="true"><use href="#i-star"/></svg></span><div class="label">חובה לראות</div></div>
+        <div class="info-card" onclick="showScreen('budget')"><span class="bullet line" style="--c:var(--line-green)"><svg class="ico" aria-hidden="true"><use href="#i-wallet"/></svg></span><div class="label">תקציב</div></div>
+        <div class="info-card" onclick="showScreen('tips')"><span class="bullet line" style="--c:var(--line-purple)"><svg class="ico" aria-hidden="true"><use href="#i-bulb"/></svg></span><div class="label">טיפים</div></div>
+        <div class="info-card" onclick="showScreen('more')"><span class="bullet line" style="--c:var(--line-brown)"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></span><div class="label">עוד</div></div>
       </div>
     </section>
 
@@ -238,10 +283,10 @@
     <section class="screen" id="screen-more">
       <h2 style="margin-bottom:16px">עוד</h2>
       <div class="info-grid">
-        <div class="info-card" onclick="showScreen('places')"><div class="icon">📍</div><div class="label">מקומות</div></div>
-        <div class="info-card" onclick="showScreen('lists')"><div class="icon">✅</div><div class="label">רשימות</div></div>
-        <div class="info-card" onclick="showScreen('notes')"><div class="icon">📝</div><div class="label">הערות</div></div>
-        <div class="info-card" onclick="showScreen('info')"><div class="icon">ℹ️</div><div class="label">מידע</div></div>
+        <div class="info-card" onclick="showScreen('places')"><span class="bullet line" style="--c:var(--line-red)"><svg class="ico" aria-hidden="true"><use href="#i-pin"/></svg></span><div class="label">מקומות</div></div>
+        <div class="info-card" onclick="showScreen('lists')"><span class="bullet line" style="--c:var(--line-green)"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></span><div class="label">רשימות</div></div>
+        <div class="info-card" onclick="showScreen('notes')"><span class="bullet line" style="--c:var(--line-blue)"><svg class="ico" aria-hidden="true"><use href="#i-note"/></svg></span><div class="label">הערות</div></div>
+        <div class="info-card" onclick="showScreen('info')"><span class="bullet line" style="--c:var(--line-purple)"><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg></span><div class="label">מידע</div></div>
       </div>
     </section>
 
@@ -298,11 +343,11 @@
   </main>
 
   <nav class="bottom">
-    <button class="nav-item active" data-screen="home"><span class="icon">🏠</span><span>היום</span></button>
-    <button class="nav-item" data-screen="schedule"><span class="icon">📅</span><span>לו״ז</span></button>
-    <button class="nav-item" data-screen="tickets"><span class="icon">🎫</span><span>כרטיסים</span></button>
-    <button class="nav-item" data-screen="mustsee"><span class="icon">⭐</span><span>חובה</span></button>
-    <button class="nav-item" data-screen="more"><span class="icon">☰</span><span>עוד</span></button>
+    <button class="nav-item active" data-screen="home"><span class="bullet"><svg class="ico" aria-hidden="true"><use href="#i-home"/></svg></span><span>היום</span></button>
+    <button class="nav-item" data-screen="schedule"><span class="bullet"><svg class="ico" aria-hidden="true"><use href="#i-calendar"/></svg></span><span>לו״ז</span></button>
+    <button class="nav-item" data-screen="tickets"><span class="bullet"><svg class="ico" aria-hidden="true"><use href="#i-ticket"/></svg></span><span>כרטיסים</span></button>
+    <button class="nav-item" data-screen="mustsee"><span class="bullet"><svg class="ico" aria-hidden="true"><use href="#i-star"/></svg></span><span>חובה</span></button>
+    <button class="nav-item" data-screen="more"><span class="bullet"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></span><span>עוד</span></button>
   </nav>
 </div>
 
@@ -452,20 +497,26 @@ function renderHome(){
   const todayEvents = data.events.filter(e=>e.day===today).sort((a,b)=>a.time.localeCompare(b.time));
   document.getElementById("todayEvents").innerHTML = todayEvents.length ? todayEvents.map(e=>`<div class="flex items-center gap-8 mt-8"><span class="badge time">${esc(e.time)}</span><span class="font-bold">${esc(e.title)}</span></div>`).join("") : `<div class="text-muted text-sm">אין אירועים להיום</div>`;
   const upcoming = data.events.filter(e=>e.day>=today).sort((a,b)=>a.day.localeCompare(b.day)||a.time.localeCompare(b.time)).slice(0,3);
-  document.getElementById("upcomingList").innerHTML = upcoming.length ? upcoming.map(e=>`<div class="card"><div class="card-header"><div><div class="card-title">${esc(e.title)}</div><div class="card-meta">${formatDate(e.day)} • ${esc(e.time)}</div></div><span class="badge">${esc(e.place||"")}</span></div></div>`).join("") : `<div class="empty">אין אירועים קרובים</div>`;
+  document.getElementById("upcomingList").innerHTML = upcoming.length ? upcoming.map(e=>`<div class="card"><div class="card-header"><div><div class="card-title">${esc(e.title)}</div><div class="card-meta">${formatDate(e.day)} • ${esc(e.time)}</div></div>${e.place?`<span class="badge">${esc(e.place)}</span>`:""}</div></div>`).join("") : `<div class="empty">אין אירועים קרובים</div>`;
 }
 
+const WEEKDAY_LINE = ["--line-red","--line-orange","--line-green","--line-blue","--line-purple","--line-lime","--line-brown"];
+function dayTabHtml(d){
+  const dt = new Date(d+"T12:00:00");
+  const wd = dt.toLocaleDateString("he-IL",{weekday:"short"});
+  return `<button class="day-tab ${d===currentDay?"active":""}" style="--c:var(${WEEKDAY_LINE[dt.getDay()]})" aria-label="${esc(formatDate(d))}" onclick="currentDay='${esc(d)}';renderSchedule()"><span class="bullet">${dt.getDate()}</span><span class="wd">${esc(wd)}</span></button>`;
+}
 function renderSchedule(){
   const days = [...new Set(data.events.map(e=>e.day))].sort();
   if(!days.length){ document.getElementById("dayTabs").innerHTML=""; document.getElementById("scheduleContent").innerHTML=`<div class="empty">אין אירועים</div>`; return; }
   if(!currentDay||!days.includes(currentDay)) currentDay=days[0];
-  document.getElementById("dayTabs").innerHTML = days.map(d=>`<button class="day-tab ${d===currentDay?"active":""}" onclick="currentDay='${esc(d)}';renderSchedule()">${formatDate(d).split(" ")[0]}</button>`).join("");
+  document.getElementById("dayTabs").innerHTML = days.map(dayTabHtml).join("");
   const events = data.events.filter(e=>e.day===currentDay).sort((a,b)=>a.time.localeCompare(b.time));
   document.getElementById("scheduleContent").innerHTML = events.map(e=>`<div class="card"><div class="card-header"><div><div class="card-title">${esc(e.title)}</div><div class="card-meta">${esc(e.time)}${e.place?" • "+esc(e.place):""}</div></div><button class="icon-btn" style="width:32px;height:32px;font-size:.9rem" onclick="deleteItem('events',${Number(e.id)})">🗑️</button></div>${e.note?`<div class="text-sm text-muted">${esc(e.note)}</div>`:""}</div>`).join("");
 }
 
 function renderTickets(){
-  document.getElementById("ticketsList").innerHTML = data.tickets.length ? data.tickets.map(t=>`<div class="card"><div class="card-header"><div><div class="card-title">${esc(t.title)}</div><div class="card-meta">${esc(t.type)}${t.date?" • "+formatDate(t.date):""}</div></div><button class="icon-btn" style="width:32px;height:32px;font-size:.9rem" onclick="deleteItem('tickets',${Number(t.id)})">🗑️</button></div>${t.note?`<div class="text-sm text-muted">${esc(t.note)}</div>`:""}</div>`).join("") : `<div class="empty">אין כרטיסים</div>`;
+  document.getElementById("ticketsList").innerHTML = data.tickets.length ? data.tickets.map(t=>`<div class="card ticket"><div class="card-header"><div><div class="card-title">${esc(t.title)}</div><div class="card-meta">${esc(t.type)}${t.date?" • "+formatDate(t.date):""}</div></div><button class="icon-btn" style="width:32px;height:32px;font-size:.9rem" onclick="deleteItem('tickets',${Number(t.id)})">🗑️</button></div>${t.note?`<div class="text-sm text-muted">${esc(t.note)}</div>`:""}</div>`).join("") : `<div class="empty">אין כרטיסים</div>`;
 }
 
 function renderMustsee(){
