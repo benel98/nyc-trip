@@ -1,5 +1,5 @@
 // Bump CACHE_VERSION on every change to any cached file, so installed phones pick it up.
-const CACHE_VERSION = "v3";
+const CACHE_VERSION = "v6";
 const CACHE_NAME = "nyc-trip-" + CACHE_VERSION;
 const ASSETS = [
   "./",
@@ -10,7 +10,9 @@ const ASSETS = [
   "./icons/icon-512.png",
   "./icons/icon-maskable-512.png",
   "./icons/apple-touch-icon.png",
-  "./icons/favicon-32.png"
+  "./icons/favicon-32.png",
+  "./fonts/heebo-hebrew.woff2",
+  "./fonts/heebo-latin.woff2"
 ];
 const NAV_TIMEOUT_MS = 3000;
 
