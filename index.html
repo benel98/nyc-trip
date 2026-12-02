@@ -8,7 +8,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>NYC Trip</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗽</text></svg>" />
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-title" content="NYC Trip" />
   <style>
     :root {
       --bg: #0a0a0a; --bg-card: #141414; --bg-elevated: #1c1c1c;
@@ -282,6 +284,15 @@
         <div class="card-title">אפליקציות מומלצות</div>
         <div class="text-sm mt-8">Citymapper • Google Maps • MyMTA • Uber/Lyft • Resy</div>
       </div>
+      <div class="card">
+        <div class="card-title">גיבוי נתונים</div>
+        <div class="text-sm text-muted mt-8">הנתונים נשמרים רק בטלפון הזה. ייצאו קובץ גיבוי מדי פעם, או כדי להעביר לטלפון אחר.</div>
+        <div class="flex gap-8 mt-8">
+          <button class="btn btn-secondary btn-sm" style="flex:1" onclick="exportData()">ייצוא גיבוי</button>
+          <button class="btn btn-secondary btn-sm" style="flex:1" onclick="document.getElementById('importFile').click()">ייבוא גיבוי</button>
+        </div>
+        <input type="file" id="importFile" accept="application/json,.json" style="display:none" onchange="importData(this)">
+      </div>
       <button class="btn btn-secondary btn-block mt-16" onclick="showScreen('more')">← חזרה</button>
     </section>
   </main>
@@ -335,10 +346,23 @@ const defaultData = {
   budgetTotal: 0
 };
 
-let data = JSON.parse(localStorage.getItem("nyc-trip-v3")) || defaultData;
+const STORAGE_KEY = "nyc-trip-v3";
+function esc(v){ return String(v==null?"":v).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function loadData(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return structuredClone(defaultData);
+    const parsed = JSON.parse(raw);
+    return Object.assign(structuredClone(defaultData), parsed);
+  }catch(e){ return structuredClone(defaultData); }
+}
+let data = loadData();
 let currentDay = null, modalType = null;
 
-function saveData(){ localStorage.setItem("nyc-trip-v3", JSON.stringify(data)); }
+function saveData(){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+  catch(e){ alert("לא ניתן לשמור במכשיר (האחסון מלא או חסום). ייצאו גיבוי ממסך 'מידע'."); }
+}
 function formatDate(d){ if(!d) return ""; return new Date(d+"T12:00:00").toLocaleDateString("he-IL",{weekday:"long",day:"numeric",month:"long"}); }
 
 function showScreen(name){
@@ -374,21 +398,41 @@ document.getElementById("themeToggle").onclick = ()=>{
 };
 
 // Live data
+function readCache(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } }
+function ageLabel(t){
+  const m = Math.round((Date.now()-t)/60000);
+  if(m<60) return "לפני "+Math.max(m,1)+" דק׳";
+  const h = Math.round(m/60);
+  return h<48 ? "לפני "+h+" שע׳" : "לפני "+Math.round(h/24)+" ימים";
+}
 async function loadLiveData(){
   // Weather - Open Meteo
   try {
     const w = await fetch("https://api.open-meteo.com/v1/forecast?latitude=40.71&longitude=-74.01&current=temperature_2m,weather_code&timezone=America/New_York").then(r=>r.json());
     const code = w.current.weather_code;
     const icons = {0:"☀️",1:"🌤️",2:"⛅",3:"☁️",45:"🌫️",61:"🌧️",63:"🌧️",65:"🌧️",71:"❄️",73:"❄️",80:"🌦️",95:"⛈️"};
-    document.getElementById("weatherTemp").textContent = Math.round(w.current.temperature_2m) + "°";
-    document.getElementById("weatherDesc").textContent = icons[code] || "🌤️";
-  } catch(e){ document.getElementById("weatherDesc").textContent = "אין קליטה"; }
+    const temp = Math.round(w.current.temperature_2m) + "°", icon = icons[code] || "🌤️";
+    document.getElementById("weatherTemp").textContent = temp;
+    document.getElementById("weatherDesc").textContent = icon;
+    try{ localStorage.setItem("nyc-last-weather", JSON.stringify({temp,icon,t:Date.now()})); }catch(_){}
+  } catch(e){
+    const last = readCache("nyc-last-weather");
+    if(last){ document.getElementById("weatherTemp").textContent = last.temp; document.getElementById("weatherDesc").textContent = last.icon+" (שמור "+ageLabel(last.t)+")"; }
+    else document.getElementById("weatherDesc").textContent = "אין קליטה";
+  }
 
   // Currency
   try {
     const c = await fetch("https://open.er-api.com/v6/latest/USD").then(r=>r.json());
-    document.getElementById("usdRate").textContent = c.rates.ILS ? c.rates.ILS.toFixed(2) : "—";
-  } catch(e){ document.getElementById("usdRate").textContent = "—"; }
+    const rate = c.rates && c.rates.ILS ? c.rates.ILS.toFixed(2) : null;
+    if(!rate) throw new Error("no rate");
+    document.getElementById("usdRate").textContent = rate;
+    try{ localStorage.setItem("nyc-last-rate", JSON.stringify({rate,t:Date.now()})); }catch(_){}
+  } catch(e){
+    const last = readCache("nyc-last-rate");
+    document.getElementById("usdRate").textContent = last ? last.rate : "—";
+    if(last) document.getElementById("usdRate").title = "שמור "+ageLabel(last.t);
+  }
 
   // Time
   function updateTime(){
@@ -406,26 +450,26 @@ function renderHome(){
   const today = new Date().toISOString().slice(0,10);
   document.getElementById("todayDate").textContent = formatDate(today);
   const todayEvents = data.events.filter(e=>e.day===today).sort((a,b)=>a.time.localeCompare(b.time));
-  document.getElementById("todayEvents").innerHTML = todayEvents.length ? todayEvents.map(e=>`<div class="flex items-center gap-8 mt-8"><span class="badge time">${e.time}</span><span class="font-bold">${e.title}</span></div>`).join("") : `<div class="text-muted text-sm">אין אירועים להיום</div>`;
+  document.getElementById("todayEvents").innerHTML = todayEvents.length ? todayEvents.map(e=>`<div class="flex items-center gap-8 mt-8"><span class="badge time">${esc(e.time)}</span><span class="font-bold">${esc(e.title)}</span></div>`).join("") : `<div class="text-muted text-sm">אין אירועים להיום</div>`;
   const upcoming = data.events.filter(e=>e.day>=today).sort((a,b)=>a.day.localeCompare(b.day)||a.time.localeCompare(b.time)).slice(0,3);
-  document.getElementById("upcomingList").innerHTML = upcoming.length ? upcoming.map(e=>`<div class="card"><div class="card-header"><div><div class="card-title">${e.title}</div><div class="card-meta">${formatDate(e.day)} • ${e.time}</div></div><span class="badge">${e.place||""}</span></div></div>`).join("") : `<div class="empty">אין אירועים קרובים</div>`;
+  document.getElementById("upcomingList").innerHTML = upcoming.length ? upcoming.map(e=>`<div class="card"><div class="card-header"><div><div class="card-title">${esc(e.title)}</div><div class="card-meta">${formatDate(e.day)} • ${esc(e.time)}</div></div><span class="badge">${esc(e.place||"")}</span></div></div>`).join("") : `<div class="empty">אין אירועים קרובים</div>`;
 }
 
 function renderSchedule(){
   const days = [...new Set(data.events.map(e=>e.day))].sort();
   if(!days.length){ document.getElementById("dayTabs").innerHTML=""; document.getElementById("scheduleContent").innerHTML=`<div class="empty">אין אירועים</div>`; return; }
   if(!currentDay||!days.includes(currentDay)) currentDay=days[0];
-  document.getElementById("dayTabs").innerHTML = days.map(d=>`<button class="day-tab ${d===currentDay?"active":""}" onclick="currentDay='${d}';renderSchedule()">${formatDate(d).split(" ")[0]}</button>`).join("");
+  document.getElementById("dayTabs").innerHTML = days.map(d=>`<button class="day-tab ${d===currentDay?"active":""}" onclick="currentDay='${esc(d)}';renderSchedule()">${formatDate(d).split(" ")[0]}</button>`).join("");
   const events = data.events.filter(e=>e.day===currentDay).sort((a,b)=>a.time.localeCompare(b.time));
-  document.getElementById("scheduleContent").innerHTML = events.map(e=>`<div class="card"><div class="card-header"><div><div class="card-title">${e.title}</div><div class="card-meta">${e.time}${e.place?" • "+e.place:""}</div></div><button class="icon-btn" style="width:32px;height:32px;font-size:.9rem" onclick="deleteItem('events',${e.id})">🗑️</button></div>${e.note?`<div class="text-sm text-muted">${e.note}</div>`:""}</div>`).join("");
+  document.getElementById("scheduleContent").innerHTML = events.map(e=>`<div class="card"><div class="card-header"><div><div class="card-title">${esc(e.title)}</div><div class="card-meta">${esc(e.time)}${e.place?" • "+esc(e.place):""}</div></div><button class="icon-btn" style="width:32px;height:32px;font-size:.9rem" onclick="deleteItem('events',${Number(e.id)})">🗑️</button></div>${e.note?`<div class="text-sm text-muted">${esc(e.note)}</div>`:""}</div>`).join("");
 }
 
 function renderTickets(){
-  document.getElementById("ticketsList").innerHTML = data.tickets.length ? data.tickets.map(t=>`<div class="card"><div class="card-header"><div><div class="card-title">${t.title}</div><div class="card-meta">${t.type}${t.date?" • "+formatDate(t.date):""}</div></div><button class="icon-btn" style="width:32px;height:32px;font-size:.9rem" onclick="deleteItem('tickets',${t.id})">🗑️</button></div>${t.note?`<div class="text-sm text-muted">${t.note}</div>`:""}</div>`).join("") : `<div class="empty">אין כרטיסים</div>`;
+  document.getElementById("ticketsList").innerHTML = data.tickets.length ? data.tickets.map(t=>`<div class="card"><div class="card-header"><div><div class="card-title">${esc(t.title)}</div><div class="card-meta">${esc(t.type)}${t.date?" • "+formatDate(t.date):""}</div></div><button class="icon-btn" style="width:32px;height:32px;font-size:.9rem" onclick="deleteItem('tickets',${Number(t.id)})">🗑️</button></div>${t.note?`<div class="text-sm text-muted">${esc(t.note)}</div>`:""}</div>`).join("") : `<div class="empty">אין כרטיסים</div>`;
 }
 
 function renderMustsee(){
-  document.getElementById("mustseeList").innerHTML = data.mustsee.length ? `<div class="card">${data.mustsee.map(i=>`<div class="list-item"><div class="checkbox ${i.done?"checked":""}" onclick="toggleMust(${i.id})">${i.done?"✓":""}</div><div class="list-text ${i.done?"done":""}">${i.text}</div><button class="icon-btn" style="width:28px;height:28px;font-size:.8rem" onclick="deleteItem('mustsee',${i.id})">🗑️</button></div>`).join("")}</div>` : `<div class="empty">הרשימה ריקה</div>`;
+  document.getElementById("mustseeList").innerHTML = data.mustsee.length ? `<div class="card">${data.mustsee.map(i=>`<div class="list-item"><div class="checkbox ${i.done?"checked":""}" onclick="toggleMust(${Number(i.id)})">${i.done?"✓":""}</div><div class="list-text ${i.done?"done":""}">${esc(i.text)}</div><button class="icon-btn" style="width:28px;height:28px;font-size:.8rem" onclick="deleteItem('mustsee',${Number(i.id)})">🗑️</button></div>`).join("")}</div>` : `<div class="empty">הרשימה ריקה</div>`;
 }
 function toggleMust(id){ const i=data.mustsee.find(x=>x.id===id); if(i){i.done=!i.done;saveData();renderMustsee();} }
 
@@ -434,22 +478,22 @@ function renderBudget(){
   document.getElementById("totalSpent").textContent = "$"+total.toFixed(0);
   document.getElementById("totalBudget").textContent = "$"+(data.budgetTotal||0);
   document.getElementById("remaining").textContent = "$"+((data.budgetTotal||0)-total).toFixed(0);
-  document.getElementById("budgetList").innerHTML = data.expenses.length ? data.expenses.map(e=>`<div class="card"><div class="card-header"><div><div class="card-title">${e.title}</div><div class="card-meta">${e.category||""}</div></div><div class="font-bold">$${e.amount}</div></div><button class="btn btn-secondary btn-sm" onclick="deleteItem('expenses',${e.id})">מחק</button></div>`).join("") : `<div class="empty">אין הוצאות</div>`;
+  document.getElementById("budgetList").innerHTML = data.expenses.length ? data.expenses.map(e=>`<div class="card"><div class="card-header"><div><div class="card-title">${esc(e.title)}</div><div class="card-meta">${esc(e.category||"")}</div></div><div class="font-bold">$${esc(e.amount)}</div></div><button class="btn btn-secondary btn-sm" onclick="deleteItem('expenses',${Number(e.id)})">מחק</button></div>`).join("") : `<div class="empty">אין הוצאות</div>`;
 }
 
 function renderPlaces(){
-  document.getElementById("placesList").innerHTML = data.places.length ? data.places.map(p=>`<div class="card"><div class="card-header"><div><div class="card-title">${p.name}</div><div class="card-meta">${p.category}${p.address?" • "+p.address:""}</div></div><button class="icon-btn" style="width:32px;height:32px;font-size:.9rem" onclick="deleteItem('places',${p.id})">🗑️</button></div>${p.note?`<div class="text-sm text-muted">${p.note}</div>`:""}<button class="btn btn-secondary btn-sm mt-8" onclick="window.open('https://maps.google.com/?q='+encodeURIComponent('${p.name} ${p.address||"New York"}'),'_blank')">נווט</button></div>`).join("") : `<div class="empty">אין מקומות</div>`;
+  document.getElementById("placesList").innerHTML = data.places.length ? data.places.map(p=>`<div class="card"><div class="card-header"><div><div class="card-title">${esc(p.name)}</div><div class="card-meta">${esc(p.category)}${p.address?" • "+esc(p.address):""}</div></div><button class="icon-btn" style="width:32px;height:32px;font-size:.9rem" onclick="deleteItem('places',${Number(p.id)})">🗑️</button></div>${p.note?`<div class="text-sm text-muted">${esc(p.note)}</div>`:""}<button class="btn btn-secondary btn-sm mt-8" data-q="${esc((p.name+" "+(p.address||"New York")))}" onclick="window.open('https://maps.google.com/?q='+encodeURIComponent(this.dataset.q),'_blank')">נווט</button></div>`).join("") : `<div class="empty">אין מקומות</div>`;
 }
 
 function renderLists(){
-  document.getElementById("checklist").innerHTML = data.checklist.map(i=>`<div class="list-item"><div class="checkbox ${i.done?"checked":""}" onclick="toggleCheck(${i.id})">${i.done?"✓":""}</div><div class="list-text ${i.done?"done":""}">${i.text}</div></div>`).join("");
-  document.getElementById("customLists").innerHTML = data.customList.length ? `<div class="card">${data.customList.map(i=>`<div class="list-item"><div class="checkbox ${i.done?"checked":""}" onclick="toggleCustom(${i.id})">${i.done?"✓":""}</div><div class="list-text ${i.done?"done":""}">${i.text}</div><button class="icon-btn" style="width:28px;height:28px;font-size:.8rem" onclick="deleteItem('customList',${i.id})">🗑️</button></div>`).join("")}</div>` : `<div class="text-muted text-sm">אין פריטים</div>`;
+  document.getElementById("checklist").innerHTML = data.checklist.map(i=>`<div class="list-item"><div class="checkbox ${i.done?"checked":""}" onclick="toggleCheck(${Number(i.id)})">${i.done?"✓":""}</div><div class="list-text ${i.done?"done":""}">${esc(i.text)}</div></div>`).join("");
+  document.getElementById("customLists").innerHTML = data.customList.length ? `<div class="card">${data.customList.map(i=>`<div class="list-item"><div class="checkbox ${i.done?"checked":""}" onclick="toggleCustom(${Number(i.id)})">${i.done?"✓":""}</div><div class="list-text ${i.done?"done":""}">${esc(i.text)}</div><button class="icon-btn" style="width:28px;height:28px;font-size:.8rem" onclick="deleteItem('customList',${Number(i.id)})">🗑️</button></div>`).join("")}</div>` : `<div class="text-muted text-sm">אין פריטים</div>`;
 }
 function toggleCheck(id){ const i=data.checklist.find(x=>x.id===id); if(i){i.done=!i.done;saveData();renderLists();} }
 function toggleCustom(id){ const i=data.customList.find(x=>x.id===id); if(i){i.done=!i.done;saveData();renderLists();} }
 
 function renderNotes(){
-  document.getElementById("notesList").innerHTML = data.notes.length ? data.notes.map(n=>`<div class="card"><div>${n.text}</div><div class="text-sm text-muted mt-8">${n.date||""} <button style="background:none;border:none;color:var(--danger);cursor:pointer" onclick="deleteItem('notes',${n.id})">מחק</button></div></div>`).join("") : `<div class="empty">אין הערות</div>`;
+  document.getElementById("notesList").innerHTML = data.notes.length ? data.notes.map(n=>`<div class="card"><div>${esc(n.text)}</div><div class="text-sm text-muted mt-8">${n.date||""} <button style="background:none;border:none;color:var(--danger);cursor:pointer" onclick="deleteItem('notes',${Number(n.id)})">מחק</button></div></div>`).join("") : `<div class="empty">אין הערות</div>`;
 }
 
 function deleteItem(type,id){ if(!confirm("למחוק?")) return; data[type]=data[type].filter(i=>i.id!==id); saveData();
@@ -489,6 +533,37 @@ document.getElementById("modalSave").onclick = ()=>{
   else if(modalType==="listItem") showScreen("lists"); else renderHome();
 };
 document.getElementById("modal").onclick = e=>{ if(e.target.id==="modal") closeModal(); };
+
+function exportData(){
+  const name = "nyc-trip-backup-"+new Date().toISOString().slice(0,10)+".json";
+  const file = new File([JSON.stringify(data,null,2)], name, {type:"application/json"});
+  if(navigator.canShare && navigator.canShare({files:[file]})){
+    navigator.share({files:[file], title:"NYC Trip backup"}).catch(()=>{});
+    return;
+  }
+  const url = URL.createObjectURL(file);
+  const a = document.createElement("a"); a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 1000);
+}
+function importData(input){
+  const f = input.files && input.files[0]; input.value = "";
+  if(!f) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    try{
+      const parsed = JSON.parse(reader.result);
+      const arrays = ["events","tickets","places","checklist","customList","mustsee","notes","expenses"];
+      if(!parsed || typeof parsed!=="object" || arrays.some(k=>parsed[k]!==undefined && !Array.isArray(parsed[k]))) throw new Error("bad shape");
+      if(!arrays.some(k=>Array.isArray(parsed[k]))) throw new Error("empty");
+      if(!confirm("לשחזר מהגיבוי? הנתונים הנוכחיים בטלפון יוחלפו.")) return;
+      data = Object.assign(structuredClone(defaultData), parsed);
+      data.budgetTotal = Number(data.budgetTotal)||0;
+      saveData(); currentDay = null; renderHome(); showScreen("home");
+      alert("השחזור הושלם");
+    }catch(e){ alert("הקובץ לא תקין, לא בוצע שחזור."); }
+  };
+  reader.readAsText(f);
+}
 
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
 loadLiveData();
