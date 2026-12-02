@@ -268,14 +268,26 @@
     .map-opts { display:flex; gap:8px; overflow-x:auto; padding:0 2px 12px; scrollbar-width:none; align-items:center; }
     .map-opts::-webkit-scrollbar { display:none; }
     .map-opts select { width:auto; margin:0; padding:7px 12px; border-radius:999px; font-weight:800; font-size:.85rem; background:var(--card); border:none; box-shadow:var(--shadow); min-height:0; }
-    .pin { width:30px; height:30px; border-radius:50%; background:var(--c); color:#fff; border:2.5px solid #fff; box-shadow:0 3px 10px rgba(10,18,48,.35); display:flex; align-items:center; justify-content:center; font-weight:900; font-size:.85rem; cursor:pointer; padding:0; font-family:var(--font); }
-    .pin .ico { width:16px; height:16px; stroke-width:2.2; }
-    .pin.curated { background:#fff; color:var(--c); border-color:var(--c); width:26px; height:26px; }
-    .pin.curated .ico { width:14px; height:14px; }
-    .pin.hotel { width:40px; height:40px; background:var(--gold); color:#0e1a3a; border-color:#0e1a3a; }
-    .pin.hotel .ico { width:20px; height:20px; }
-    .pin.stop { width:32px; height:32px; font-size:.95rem; border-width:3px; }
-    .pin.sel { transform:scale(1.25); box-shadow:0 0 0 4px rgba(244,183,63,.6), 0 3px 10px rgba(10,18,48,.35); }
+    .pin { width:40px; height:40px; padding:0; border:none; background:none; display:flex; align-items:center; justify-content:center; cursor:pointer; font-family:var(--font); }
+    .pin .dot { --s:26px; width:var(--s); height:var(--s); border-radius:50%; background:var(--c); color:#fff; border:2px solid #fff; box-shadow:0 2px 6px rgba(10,18,48,.35); display:flex; align-items:center; justify-content:center; font-weight:900; font-size:.8rem; line-height:1; transition:width .15s, height .15s, transform .15s; }
+    .pin .dot .ico { width:58%; height:58%; stroke-width:2.3; }
+    .pin.curated .dot { --s:22px; background:#fff; color:var(--c); border:2.5px solid var(--c); }
+    .pin.hotel .dot { --s:36px; background:var(--gold); color:#0e1a3a; border-color:#0e1a3a; }
+    .pin.stop .dot { --s:28px; border-width:2.5px; font-size:.85rem; }
+    /* far: small dots, no icons (hotel and route numbers stay readable) */
+    .z-far .pin.own .dot { --s:13px; border-width:2px; }
+    .z-far .pin.curated .dot { --s:11px; border-width:2.5px; }
+    .z-far .pin.hotel .dot { --s:24px; }
+    .z-far .pin.stop .dot { --s:20px; font-size:.68rem; border-width:2px; }
+    .z-far .pin.own .dot > *, .z-far .pin.curated .dot > * { display:none; }
+    .z-mid .pin.own .dot { --s:19px; }
+    .z-mid .pin.curated .dot { --s:16px; }
+    .z-mid .pin.hotel .dot { --s:30px; }
+    .z-mid .pin.stop .dot { --s:24px; font-size:.75rem; }
+    .z-mid .pin.curated .dot > * { display:none; }
+    .pin.sel .dot { transform:scale(1.35); box-shadow:0 0 0 4px rgba(244,183,63,.65), 0 3px 10px rgba(10,18,48,.35); }
+    .z-far .pin.sel .dot > *, .z-mid .pin.sel .dot > * { display:flex; }
+    .z-far .pin.sel.own .dot, .z-far .pin.sel.curated .dot { --s:22px; }
     .me-dot { width:18px; height:18px; border-radius:50%; background:#2b7bff; border:3px solid #fff; box-shadow:0 0 0 6px rgba(43,123,255,.25); }
     .map-card { position:absolute; z-index:4; left:10px; right:10px; bottom:10px; background:var(--card); border-radius:20px; box-shadow:0 10px 30px rgba(10,18,48,.3); padding:14px 16px; padding-inline-end:54px; }
     .map-card .btns { margin-inline-end:-38px; }
@@ -1312,7 +1324,9 @@ function renderMapOpts(){
   const days = [...new Set([...trip, ...data.events.map(e=>e.day)])].sort();
   $("mapOpts").innerHTML =
     `<button class="fchip" aria-pressed="${mapState.curated}" onclick="mapState.curated=!mapState.curated;renderMapOpts();renderMapData()">⭐ המלצות</button>`+
-    `<button class="fchip" aria-pressed="${!!mapState.radius}" onclick="mapState.radius=mapState.radius===10?20:mapState.radius===20?0:10;renderMapOpts();renderMapData()" ${hotelLL()?"":"disabled title='הוסיפו מיקום מלון בהגדרות'"}>${mapState.radius?`🚶 ${mapState.radius} דק׳ מהמלון`:"🚶 רדיוס כבוי"}</button>`+
+    (hotelLL()
+      ? `<button class="fchip" aria-pressed="${!!mapState.radius}" onclick="mapState.radius=mapState.radius===10?20:mapState.radius===20?0:10;renderMapOpts();renderMapData()">${mapState.radius?`🚶 ${mapState.radius} דק׳ מהמלון`:"🚶 רדיוס כבוי"}</button>`
+      : `<button class="fchip" aria-pressed="false" onclick="go('settings')">🏨 הוסיפו מיקום מלון</button>`)+
     `<select aria-label="מסלול יום" onchange="mapState.routeDay=this.value||'';closeMapCard();renderMapData();fitRoute()"><option value="">מסלול: ללא</option>${days.map(d=>`<option value="${d}" ${d===mapState.routeDay?"selected":""}>${esc(fmtDate(d,{weekday:"short",day:"numeric",month:"numeric"}))}</option>`).join("")}</select>`;
 }
 function mapNote(msg){ let n = $("mapBox").querySelector(".map-note"); if(!msg){ if(n) n.remove(); return; } if(!n){ n=document.createElement("div"); n.className="map-note"; $("mapBox").appendChild(n); } n.textContent = msg; }
@@ -1326,7 +1340,10 @@ async function ensureMap(){
     map = new ML.Map({ container:"mapCanvas", style:MAP_STYLE, center:hotelLL()||[-73.9857,40.7549], zoom:12.2, attributionControl:{compact:true}, dragRotate:false, pitchWithRotate:false, cooperativeGestures:false });
   }catch(e){ mapNote("המכשיר לא תומך בהצגת המפה."); return; }
   map.touchZoomRotate.disableRotation();
-  map.on("load", ()=>{ mapNote(null); recolorMap(); addMapLayers(); mapReady = true; renderMapData(); });
+  const onReady = ()=>{ if(mapReady || !map.isStyleLoaded()) return; mapReady = true; mapNote(null); recolorMap(); addMapLayers(); setZoomClass(); renderMapData(); };
+  map.on("styledata", onReady); map.on("load", onReady);
+  map.on("zoom", setZoomClass);
+  map.on("zoomend", layoutPins);
   map.on("error", ()=>{ if(!mapReady) mapNote(navigator.onLine===false ? "המפה צריכה חיבור לאינטרנט. הרשימה עובדת גם בלי." : "המפה לא נטענה. בדקו חיבור ונסו שוב."); });
   map.on("click", ()=>closeMapCard());
   let lp = null;
@@ -1337,7 +1354,7 @@ async function ensureMap(){
 function addPlaceAt(ll){ if(navigator.vibrate) navigator.vibrate(15); openForm("place", null, {lat:+ll.lat.toFixed(6), lng:+ll.lng.toFixed(6), category: placeFilter==="הכל"?"אטרקציה":placeFilter}); }
 function mapPalette(){
   return document.documentElement.getAttribute("data-theme")==="dark"
-    ? {bg:"#0f1833", land:"#121d3d", water:"#0a2747", park:"#12302c", building:"#18244a", major:"#2a3b6b", minor:"#1d2b55", casing:"#0f1833", rail:"#2a3560", text:"#9aa6cc", halo:"#0b1226", route:"#f4b73f"}
+    ? {bg:"#0e1631", land:"#101a37", water:"#0a2342", park:"#112a2a", building:"#131d3e", major:"#24345f", minor:"#172447", casing:"#0e1631", rail:"#1f2a52", text:"#8792b8", halo:"#0b1226", route:"#f4b73f"}
     : {bg:"#eef0f6", land:"#e9ecf3", water:"#bcd3ec", park:"#d3e7d3", building:"#e0e3ec", major:"#ffffff", minor:"#f9fafc", casing:"#d5d9e5", rail:"#c9cede", text:"#4b5577", halo:"#ffffff", route:"#0e1a3a"};
 }
 function recolorMap(){
@@ -1382,7 +1399,7 @@ function addMapLayers(){
 function cssVar(name){ return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#2b5fd9"; }
 function makePin(cls, color, inner, label, onClick){
   const el = document.createElement("button");
-  el.className = "pin " + cls; el.style.setProperty("--c", color); el.innerHTML = inner; el.setAttribute("aria-label", label); el.title = label;
+  el.className = "pin " + cls; el.style.setProperty("--c", color); el.innerHTML = `<span class="dot">${inner}</span>`; el.setAttribute("aria-label", label); el.title = label;
   el.addEventListener("click", ev=>{ ev.stopPropagation(); onClick(); });
   return el;
 }
@@ -1402,10 +1419,10 @@ function renderMapData(){
   mapItems().forEach(it=>{
     if(it.kind==="own"){
       const p = it.obj, icon = PIN_ICON[p.category];
-      add(makePin("own"+(mapState.sel===it.key?" sel":""), cssVar(CAT_COLOR[p.category]||"--line-brown"), icon ? svgUse(icon,"ico") : esc((p.category||"").slice(0,1)), p.name, ()=>openMapCard(it.key)), it.ll, 2);
+      add(makePin("own"+(mapState.sel===it.key?" sel":""), cssVar(CAT_COLOR[p.category]||"--line-brown"), icon ? svgUse(icon,"ico") : `<span>${esc((p.category||"").slice(0,1))}</span>`, p.name, ()=>openMapCard(it.key)), it.ll, mapState.sel===it.key ? 9 : 2);
     } else {
       const c = it.obj;
-      add(makePin("curated"+(mapState.sel===it.key?" sel":""), cssVar(c.useful?"--line-blue":"--line-purple"), svgUse(c.useful?"i-pin":"i-star","ico"), c.he, ()=>openMapCard(it.key)), it.ll, 1);
+      add(makePin("curated"+(mapState.sel===it.key?" sel":""), cssVar(c.useful?"--line-blue":"--line-purple"), svgUse(c.useful?"i-pin":"i-star","ico"), c.he, ()=>openMapCard(it.key)), it.ll, mapState.sel===it.key ? 9 : 1);
     }
   });
   const h = hotelLL();
@@ -1423,6 +1440,7 @@ function renderMapData(){
   } else map.getSource("trip-route").setData(emptyFC);
   if(mapState.me){ const el=document.createElement("div"); el.className="me-dot"; el.setAttribute("aria-label","המיקום שלי"); add(el, mapState.me, 7); }
   if(!mapFitted){ mapFitted = true; if(routeLL.length) fitTo(routeLL); else if(h) map.jumpTo({center:h, zoom:13.5}); }
+  layoutPins();
   if(mapState.sel) openMapCard(mapState.sel, true);
 }
 function fitTo(lls){ if(!lls.length) return; if(lls.length===1) return map.easeTo({center:lls[0], zoom:14.5}); const b = new ML.LngLatBounds(lls[0], lls[0]); lls.forEach(l=>b.extend(l)); map.fitBounds(b, {padding:{top:60,bottom:170,left:50,right:70}, maxZoom:15, duration:600}); }
@@ -1443,6 +1461,24 @@ function mapLocate(){
     renderMapData();
     if(first && map){ first=false; map.easeTo({center:mapState.me, zoom:Math.max(map.getZoom(),14.5)}); }
   }, err=>{ mapState.watch=null; toast(err.code===1 ? "אין הרשאת מיקום. אפשר לאשר בהגדרות הדפדפן." : "לא הצלחתי לאתר מיקום"); }, {enableHighAccuracy:true, maximumAge:30000, timeout:15000});
+}
+function setZoomClass(){
+  if(!map) return; const z = map.getZoom(), box = $("mapBox");
+  box.classList.toggle("z-far", z < 13); box.classList.toggle("z-mid", z >= 13 && z < 14.6);
+}
+// nudge pins that sit on top of each other on screen, so both stay visible and tappable
+function layoutPins(){
+  if(!map || !mapMarkers.length) return;
+  const pts = mapMarkers.map(m=>{ m.setOffset([0,0]); const p = map.project(m.getLngLat()); return {m, x:p.x, y:p.y, dx:0, dy:0}; });
+  const z = map.getZoom(), minD = z < 13 ? 12 : z < 14.6 ? 18 : 24;
+  for(let i=0;i<pts.length;i++) for(let j=0;j<i;j++){
+    const a = pts[i], b = pts[j];
+    let vx = (a.x+a.dx)-(b.x+b.dx), vy = (a.y+a.dy)-(b.y+b.dy), d = Math.hypot(vx,vy);
+    if(d >= minD) continue;
+    if(d < 0.5){ vx = 1; vy = -1; d = Math.SQRT2; }
+    const push = minD - d; a.dx += vx/d*push; a.dy += vy/d*push;
+  }
+  pts.forEach(p=>{ if(p.dx||p.dy) p.m.setOffset([Math.round(p.dx), Math.round(p.dy)]); });
 }
 function closeMapCard(){ const c=$("mapCard"); if(c) c.hidden = true; if(mapState.sel){ mapState.sel=null; renderMapData(); } }
 function openMapCard(key, keepView){
