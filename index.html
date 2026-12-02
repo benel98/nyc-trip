@@ -49,6 +49,9 @@
     .logo-mark { width:22px; height:30px; color:var(--glyph); flex:none; }
     .logo-text { font-weight:900; font-size:1.25rem; letter-spacing:.01em; }
     .logo-text span { color:var(--accent-ink); }
+    .sync-dot { width:9px; height:9px; border-radius:50%; background:var(--ok); box-shadow:0 0 0 3px var(--page); flex:none; align-self:flex-start; margin-top:4px; }
+    .sync-dot.wait { background:var(--gold); }
+    .sync-dot.bad { background:var(--danger); }
     .icon-btn { width:40px; height:40px; border-radius:50%; border:none; background:var(--card); box-shadow:var(--shadow); color:var(--text); display:flex; align-items:center; justify-content:center; cursor:pointer; flex:none; }
     .icon-btn.flat { box-shadow:none; background:var(--elev); width:34px; height:34px; }
     #backBtn[hidden] { display:none; }
@@ -294,7 +297,7 @@
 <div class="app">
   <header>
     <button class="icon-btn" id="backBtn" hidden aria-label="חזרה"><svg class="ico"><use href="#i-back"/></svg></button>
-    <button class="logo" onclick="go('home')" aria-label="NYC Trip, למסך הבית"><svg class="logo-mark" viewBox="0 0 24 32" aria-hidden="true" focusable="false"><polygon fill="currentColor" points="12,0 12.7,7 14.4,7 14.4,10 16.2,10 16.2,14 18.2,14 18.2,19 20.5,19 20.5,32 3.5,32 3.5,19 5.8,19 5.8,14 7.8,14 7.8,10 9.6,10 9.6,7 11.3,7"/></svg><span class="logo-text">NYC <span>Trip</span></span></button>
+    <button class="logo" onclick="go('home')" aria-label="NYC Trip, למסך הבית"><svg class="logo-mark" viewBox="0 0 24 32" aria-hidden="true" focusable="false"><polygon fill="currentColor" points="12,0 12.7,7 14.4,7 14.4,10 16.2,10 16.2,14 18.2,14 18.2,19 20.5,19 20.5,32 3.5,32 3.5,19 5.8,19 5.8,14 7.8,14 7.8,10 9.6,10 9.6,7 11.3,7"/></svg><span class="logo-text">NYC <span>Trip</span></span><span class="sync-dot" id="syncDot" hidden></span></button>
     <button class="icon-btn" id="themeToggle" aria-label="החלפת מצב תצוגה"><svg class="ico"><use href="#i-moon"/></svg></button>
   </header>
 
@@ -558,6 +561,7 @@
     <!-- SETTINGS -->
     <section class="screen" id="screen-settings" aria-label="הגדרות">
       <h2 class="page-title">הגדרות וגיבוי</h2>
+      <div class="card" id="syncCard"></div>
       <div class="card">
         <div class="card-title" style="margin-bottom:12px">הטיול</div>
         <div class="grid2"><div><label for="sStart">מתאריך</label><input type="date" id="sStart"></div><div><label for="sEnd">עד תאריך</label><input type="date" id="sEnd"></div></div>
@@ -576,7 +580,7 @@
       <button class="btn btn-primary btn-block" onclick="saveSettings()">שמירה</button>
       <div class="card" style="margin-top:16px">
         <div class="card-title">גיבוי</div>
-        <p class="meta" style="margin-top:4px">הנתונים נשמרים רק בטלפון הזה. כדאי לייצא גיבוי מדי פעם, או כדי להעביר לטלפון אחר.</p>
+        <p class="meta" style="margin-top:4px">קובץ עם כל הנתונים. שימושי כגיבוי נוסף, גם כשהסנכרון פעיל.</p>
         <div class="btns"><button class="btn btn-soft btn-sm" onclick="exportData()">ייצוא גיבוי</button><button class="btn btn-soft btn-sm" onclick="document.getElementById('importFile').click()">ייבוא גיבוי</button></div>
         <input type="file" id="importFile" accept="application/json,.json" hidden onchange="importData(this)">
       </div>
@@ -687,10 +691,11 @@ function loadData(){
   catch(e){ return clone(defaultData); }
 }
 let data = loadData();
-function saveData(){
+function saveLocal(){
   try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
   catch(e){ toast("לא ניתן לשמור במכשיר. ייצאו גיבוי מההגדרות."); }
 }
+function saveData(){ saveLocal(); pushDiff(); }
 const S = () => data.settings;
 
 /* ================= time & format ================= */
@@ -1010,6 +1015,7 @@ function renderCalc(){
 
 /* ================= settings ================= */
 function renderSettings(){
+  renderSyncCard();
   const s = S();
   $("sStart").value=s.start; $("sEnd").value=s.end; $("sName1").value=s.names[0]; $("sName2").value=s.names[1];
   $("sHotel").value=s.hotel; $("sAddr").value=s.address; $("sRate").value=s.rate; $("sFee").value=s.fee;
@@ -1090,11 +1096,149 @@ document.getElementById("sheetForm").addEventListener("submit", e=>{
   }
   if(c.type==="place" && (out.category==="כשר"||out.category==="בית כנסת")) out.updated = nycToday();
   if(c.type==="note" && c.id==null) out.date = new Date().toLocaleDateString("he-IL");
-  if(c.id!=null){ Object.assign(data[c.list].find(x=>x.id===c.id), out); }
+  const existing = c.id!=null ? data[c.list].find(x=>x.id===c.id) : null;
+  if(existing){ Object.assign(existing, out); }
   else { out.id = Date.now(); if(["mustsee","listItem"].includes(c.type)) out.done=false; data[c.list].push(out); }
   if(c.type==="event") currentDay = out.day;
-  saveData(); closeForm(); rerender(); toast(c.id!=null ? "עודכן" : "נוסף");
+  saveData(); closeForm(); rerender(); toast(existing ? "עודכן" : "נוסף");
 });
+
+
+/* ================= sync (Firebase) ================= */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCA7WNuypysu_IkRJq0H_j8q6g7Kj75Cek",
+  authDomain: "nyc-trip2027.firebaseapp.com",
+  projectId: "nyc-trip2027",
+  storageBucket: "nyc-trip2027.firebasestorage.app",
+  messagingSenderId: "94209077797",
+  appId: "1:94209077797:web:3515b261c1e88e037585cc"
+};
+const TRIP_ID = "nyc2027";
+const SYNC_LISTS = ["events","tickets","places","checklist","customList","mustsee","notes","expenses"];
+// On the production domain, /__/auth is proxied to firebaseapp.com (see _redirects), so sign-in stays first-party.
+const SAME_ORIGIN_AUTH = location.hostname === "nyc27-trip.netlify.app";
+const LINK_KEY = "nyc-sync-linked", WANT_KEY = "nyc-sync-want";
+const sync = { api:null, user:null, state:"off", ready:false, shadow:new Map(), metaShadow:"", first:{}, err:"" };
+const lsGet = k => { try{ return localStorage.getItem(k); }catch(e){ return null; } };
+const lsSet = (k,v) => { try{ v==null ? localStorage.removeItem(k) : localStorage.setItem(k,v); }catch(e){} };
+const itemKey = (list,id) => list+"~"+id;
+function localMap(){ const m = new Map(); SYNC_LISTS.forEach(l=>data[l].forEach(i=>m.set(itemKey(l,i.id), JSON.stringify(i)))); return m; }
+function metaJSON(){ return JSON.stringify({settings:data.settings, budgetTotal:data.budgetTotal, shabbatChecks:data.shabbatChecks}); }
+
+function setSyncState(st){
+  sync.state = st;
+  const dot = $("syncDot");
+  dot.hidden = st==="off";
+  dot.className = "sync-dot" + (st==="on" ? "" : (st==="denied"||st==="error") ? " bad" : " wait");
+  dot.title = {on:"מסונכרן", offline:"אין חיבור, השינויים יישלחו אחר כך", connecting:"מתחבר", denied:"אין הרשאה", error:"שגיאת סנכרון", signedout:"מנותק"}[st]||"";
+  if(current==="settings") renderSyncCard();
+}
+function renderSyncCard(){
+  const st = sync.state, u = sync.user;
+  const T = {
+    off:["סנכרון בין הטלפונים","מתחברים עם Google, ומאותו רגע כל שינוי מופיע אצל שניכם, גם בלי קליטה (נשלח כשהחיבור חוזר). מי שמתחבר ראשון מעלה את הנתונים שלו, והשני מקבל אותם."],
+    signedout:["סנכרון כבוי","התנתקת. הנתונים נשארו בטלפון."],
+    connecting:["מתחבר…", u ? u.email : ""],
+    on:["מסונכרן", u ? u.email : ""],
+    offline:["אין חיבור כרגע","השינויים נשמרים בטלפון ויישלחו כשהחיבור יחזור."],
+    denied:["החשבון לא מורשה", (u?u.email+": ":"")+"רק שתי כתובות ה-Gmail שהוגדרו יכולות לראות את הטיול."],
+    error:["הסנכרון לא הצליח", sync.err||""]
+  }[st] || ["",""];
+  const btn = (st==="on"||st==="offline"||st==="connecting")
+    ? `<button class="btn btn-soft btn-sm" onclick="syncSignOut()">התנתקות</button>`
+    : `<button class="btn btn-primary btn-sm" onclick="syncSignIn()">${st==="denied"?"התחברות עם חשבון אחר":"התחברות עם Google"}</button>`;
+  $("syncCard").innerHTML = `<div class="row"><span class="bullet-ico" style="--c:${st==="on"?"var(--line-green)":st==="denied"||st==="error"?"var(--line-red)":"var(--line-blue)"}">${svgUse(st==="on"?"i-tick":"i-link","ico")}</span><div class="grow"><div class="card-title">${esc(T[0])}</div><div class="meta">${esc(T[1])}</div></div></div><div class="btns">${btn}</div>`;
+}
+function authErrMsg(e){
+  const c = (e && e.code) || "";
+  if(c.includes("unauthorized-domain")) return "הכתובת הזו לא מאושרת ב-Firebase (Authorized domains).";
+  if(c.includes("popup-blocked")) return "הדפדפן חסם את חלון ההתחברות. נסו שוב.";
+  if(c.includes("popup-closed")||c.includes("cancelled")) return "ההתחברות בוטלה.";
+  if(c.includes("network")) return "אין חיבור לאינטרנט.";
+  return "שגיאה: " + (c || (e && e.message) || "לא ידועה");
+}
+async function loadSync(){
+  if(sync.api) return sync.api;
+  const m = await import("./vendor/firebase-sync.js");
+  m.init(Object.assign({}, FIREBASE_CONFIG, SAME_ORIGIN_AUTH ? {authDomain: location.hostname} : {}), {sameOriginAuth:SAME_ORIGIN_AUTH});
+  sync.api = m;
+  m.watchUser(onSyncUser);
+  return m;
+}
+async function syncSignIn(){
+  lsSet(WANT_KEY,"1"); setSyncState("connecting");
+  try{ const m = await loadSync(); await m.signIn(SAME_ORIGIN_AUTH); }
+  catch(e){ sync.err = authErrMsg(e); setSyncState(sync.user ? sync.state : "error"); toast(sync.err); }
+}
+async function syncSignOut(){
+  if(!confirm("להתנתק? הנתונים יישארו בטלפון, אבל שינויים לא יסונכרנו.")) return;
+  lsSet(LINK_KEY,null); lsSet(WANT_KEY,null);
+  sync.ready = false;
+  if(sync.api) await sync.api.signOutUser().catch(()=>{});
+  setSyncState("signedout");
+}
+function onSyncUser(u, err){
+  if(err){ sync.err = authErrMsg(err); if(!sync.user) setSyncState("error"); return; }
+  if(u && sync.user && u.uid===sync.user.uid && sync.state!=="denied") return; // duplicate notification
+  sync.user = u; sync.ready = false; sync.first = {};
+  if(!u){ if(sync.state!=="error") setSyncState(lsGet(WANT_KEY) ? "signedout" : "off"); return; }
+  lsSet(WANT_KEY,"1");
+  setSyncState("connecting");
+  sync.api.subscribe(TRIP_ID, onRemote, onRemoteError);
+}
+function onRemoteError(e){
+  sync.ready = false;
+  if(e && e.code==="permission-denied"){ lsSet(LINK_KEY,null); setSyncState("denied"); }
+  else { sync.err = authErrMsg(e); setSyncState("error"); }
+}
+function applyMeta(ev){
+  if(ev.exists && ev.data){
+    data.settings = Object.assign(clone(defaultData.settings), ev.data.settings||{});
+    data.budgetTotal = Number(ev.data.budgetTotal)||0;
+    data.shabbatChecks = ev.data.shabbatChecks || {};
+  }
+  sync.metaShadow = metaJSON();
+}
+function applyItems(ev){
+  const lists = {}; SYNC_LISTS.forEach(l=>lists[l]=[]);
+  ev.data.forEach(d=>{ if(d && lists[d.list] && d.item && d.item.id!=null) lists[d.list].push(d.item); });
+  SYNC_LISTS.forEach(l=>{ data[l] = lists[l].sort((a,b)=>a.id-b.id); });
+  sync.shadow = localMap();
+}
+function onRemote(ev){
+  const linked = lsGet(LINK_KEY) === sync.user.uid;
+  if(!sync.ready){
+    // The first decision (upload vs. download) needs the server's answer, unless this phone already synced before.
+    if(ev.fromCache && !linked) return;
+    sync.first[ev.kind] = ev;
+    if(!sync.first.meta || !sync.first.items) return;
+    const remoteEmpty = !sync.first.meta.exists && !sync.first.items.data.length;
+    sync.ready = true; lsSet(LINK_KEY, sync.user.uid);
+    if(remoteEmpty){
+      sync.shadow = new Map(); sync.metaShadow = "";
+      pushDiff(); toast("הנתונים מהטלפון הזה הועלו לענן");
+    } else {
+      if(!linked){ lsSet("nyc-trip-local-backup", JSON.stringify(data)); }
+      applyMeta(sync.first.meta); applyItems(sync.first.items); saveLocal(); rerender();
+      if(!linked) toast("מחובר. הנתונים המשותפים נטענו");
+    }
+    setSyncState(ev.fromCache ? "offline" : "on");
+    return;
+  }
+  if(ev.kind==="meta") applyMeta(ev); else applyItems(ev);
+  saveLocal(); rerender();
+  setSyncState(ev.fromCache ? "offline" : "on");
+}
+function pushDiff(){
+  if(!sync.ready || !sync.user || !sync.api) return;
+  const now = localMap(), ops = [];
+  now.forEach((v,k)=>{ if(sync.shadow.get(k)!==v){ const list = k.split("~")[0]; ops.push({type:"set", key:k, list, item:JSON.parse(v)}); } });
+  sync.shadow.forEach((_,k)=>{ if(!now.has(k)) ops.push({type:"del", key:k}); });
+  const mj = metaJSON(), meta = mj!==sync.metaShadow ? JSON.parse(mj) : null;
+  if(!ops.length && !meta) return;
+  sync.shadow = now; sync.metaShadow = mj;
+  sync.api.write(TRIP_ID, ops, meta, sync.user.email).catch(onRemoteError);
+}
 
 /* ================= backup ================= */
 function exportData(){
@@ -1123,6 +1267,7 @@ tickClock(); setInterval(tickClock, 20000);
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden){ tickClock(); if(current==="home") renderHome(); } });
 show(location.hash.slice(1)||"home");
 loadLiveData();
+if(lsGet(LINK_KEY) || lsGet(WANT_KEY)){ setSyncState("connecting"); loadSync().catch(()=>{ sync.err="לא הצלחתי לטעון את רכיב הסנכרון"; setSyncState("error"); }); }
 </script>
 </body>
 </html>
