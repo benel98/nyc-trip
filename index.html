@@ -1377,6 +1377,7 @@ function recolorMap(){
       else if(/casing|outline/.test(id)) paint(l.id,"line-color",P.casing);
       else if(/rail|transit|subway/.test(id)) paint(l.id,"line-color",P.rail);
       else if(/boundary|admin/.test(id)) paint(l.id,"line-color",P.rail);
+      else if(/minor|path|service|track|pier|taxiway|runway/.test(id)) paint(l.id,"line-color",P.minor);
       else if(/motorway|trunk|primary|major|highway/.test(id)) paint(l.id,"line-color",P.major);
       else paint(l.id,"line-color",P.minor);
     }
@@ -1385,7 +1386,6 @@ function recolorMap(){
       else { paint(l.id,"text-color",P.text); paint(l.id,"text-halo-color",P.halo); }
     }
   });
-  if(map.getLayer("trip-route")) paint("trip-route","line-color",P.route);
 }
 function circlePoly(c, m){ const pts=[], R=6371000; for(let i=0;i<=64;i++){ const a=i/64*2*Math.PI, dx=m*Math.cos(a), dy=m*Math.sin(a); pts.push([c[0]+dx/(R*Math.cos(c[1]*Math.PI/180))*180/Math.PI, c[1]+dy/R*180/Math.PI]); } return {type:"Feature",geometry:{type:"Polygon",coordinates:[pts]},properties:{}}; }
 const emptyFC = {type:"FeatureCollection",features:[]};
