@@ -1340,8 +1340,9 @@ async function ensureMap(){
     map = new ML.Map({ container:"mapCanvas", style:MAP_STYLE, center:hotelLL()||[-73.9857,40.7549], zoom:12.2, attributionControl:{compact:true}, dragRotate:false, pitchWithRotate:false, cooperativeGestures:false });
   }catch(e){ mapNote("המכשיר לא תומך בהצגת המפה."); return; }
   map.touchZoomRotate.disableRotation();
-  const onReady = ()=>{ if(mapReady || !map.isStyleLoaded()) return; mapReady = true; mapNote(null); recolorMap(); addMapLayers(); setZoomClass(); renderMapData(); };
-  map.on("styledata", onReady); map.on("load", onReady);
+  // "style.load" fires as soon as the style is parsed (about 0.2 s); "load" waits for every tile, which can take 10 s+
+  const onReady = ()=>{ if(mapReady) return; mapReady = true; mapNote(null); recolorMap(); addMapLayers(); setZoomClass(); renderMapData(); };
+  map.once("style.load", onReady); map.once("load", onReady);
   map.on("zoom", setZoomClass);
   map.on("zoomend", layoutPins);
   map.on("error", ()=>{ if(!mapReady) mapNote(navigator.onLine===false ? "המפה צריכה חיבור לאינטרנט. הרשימה עובדת גם בלי." : "המפה לא נטענה. בדקו חיבור ונסו שוב."); });
