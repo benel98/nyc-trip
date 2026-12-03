@@ -881,7 +881,9 @@ function runSplash(){
   let done = false;
   const hide = () => { if(done) return; done = true; el.classList.add("out"); applyTheme(document.documentElement.getAttribute("data-theme")||"light"); setTimeout(()=>el.remove(), 300); };
   el.addEventListener("pointerdown", hide);
-  setTimeout(hide, 1050);
+  // leave after the last part has finished animating (timers alone drift on slow phones); hard cap as a fallback
+  document.getElementById("splashSub").addEventListener("animationend", ()=>setTimeout(hide, 300), {once:true});
+  setTimeout(hide, 2500);
 }
 
 /* ================= theme ================= */
