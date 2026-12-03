@@ -304,6 +304,19 @@
     .osm-credit { font-size:.7rem; color:var(--muted); margin-top:6px; }
     .maplibregl-ctrl-attrib { font-size:10px; }
 
+
+    /* opening animation: MTA bullets roll in (home-screen launch only) */
+    #splash { position:fixed; inset:0; z-index:9999; background:#fff; color:#0e1a3a; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; padding:24px; transition:opacity .25s ease; }
+    #splash.out { opacity:0; pointer-events:none; }
+    .sp-row { display:flex; gap:10px; direction:ltr; }
+    .sp-b { width:54px; height:54px; border-radius:50%; display:grid; place-items:center; color:#fff; font:700 32px/1 "Helvetica Neue",Helvetica,Arial,sans-serif; opacity:0; transform:translateX(-160px) rotate(-360deg); animation:spRoll .5s cubic-bezier(.2,.8,.25,1.12) forwards; }
+    .sp-b:nth-child(2){ animation-delay:.07s } .sp-b:nth-child(3){ animation-delay:.14s } .sp-b:nth-child(4){ animation-delay:.21s }
+    .sp-title { font-weight:900; font-size:2.1rem; line-height:1; opacity:0; animation:spFade .35s .3s ease-out forwards; }
+    .sp-title span { color:#b7791f; }
+    .sp-sub { font-weight:700; font-size:1rem; color:#55607a; max-width:86vw; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; opacity:0; animation:spFade .35s .45s ease-out forwards; }
+    @keyframes spRoll { to { opacity:1; transform:none; } }
+    @keyframes spFade { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation:none !important; transition:none !important; }
       .skyline .win { opacity:.9; }
@@ -311,6 +324,10 @@
   </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><div class="sp-row"><span class="sp-b" style="background:#0062CF">E</span><span class="sp-b" style="background:#FF6319">M</span><span class="sp-b" style="background:#FCCC0A;color:#111">R</span><span class="sp-b" style="background:#B933AD">7</span></div><div class="sp-title">NYC <span>Trip</span></div><div class="sp-sub" id="splashSub" dir="rtl"></div></div>
+<script>(function(){ var sa = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true, q = location.search;
+  if((!sa && q.indexOf("splash=1") < 0) || matchMedia("(prefers-reduced-motion: reduce)").matches) document.getElementById("splash").remove();
+  else document.getElementById("themeColor").setAttribute("content", "#ffffff"); })();</script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-6h4v6"/></symbol>
   <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
@@ -845,6 +862,27 @@ window.addEventListener("hashchange", ()=>show(location.hash.slice(1)||"home"));
 document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=>go(b.dataset.screen)));
 document.getElementById("backBtn").onclick = ()=>go(PARENT[current]||"home");
 document.getElementById("fab").onclick = e => openForm(e.currentTarget.dataset.form, null, current==="schedule" ? {day:currentDay} : null);
+
+
+/* ================= opening animation ================= */
+function splashLine(t = nycToday()){
+  const s = S(), days = tripDays();
+  if(!days.length) return "";
+  if(t < s.start){ const n = dayDiff(t, s.start); return n===1 ? "מחר טסים!" : `עוד ${n} ימים`; }
+  if(t > s.end) return "היה מדהים";
+  const evs = data.events.filter(e=>e.day===t).sort((a,b)=>(a.time||"").localeCompare(b.time||""));
+  if(t === s.end){ const f = evs.find(e=>/טיסה/.test(e.title)); return "יום אחרון" + (f ? ` · טיסה ב-${f.time}${/newark|נוארק/i.test((f.place||"")+f.title) ? " מנוארק" : ""}` : ""); }
+  return `יום ${dayDiff(s.start,t)+1} מתוך ${days.length}` + (evs[0] ? ` · ${evs[0].time} ${evs[0].title}` : "");
+}
+function runSplash(){
+  const el = document.getElementById("splash"); if(!el) return;
+  document.getElementById("splashSub").textContent = splashLine();
+  document.getElementById("themeColor").setAttribute("content", "#ffffff");
+  let done = false;
+  const hide = () => { if(done) return; done = true; el.classList.add("out"); applyTheme(document.documentElement.getAttribute("data-theme")||"light"); setTimeout(()=>el.remove(), 300); };
+  el.addEventListener("pointerdown", hide);
+  setTimeout(hide, 1050);
+}
 
 /* ================= theme ================= */
 function applyTheme(t){
@@ -1780,6 +1818,7 @@ tickClock(); setInterval(tickClock, 20000);
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden){ tickClock(); if(current==="home") renderHome(); } });
 { const a = applyTripPatch(), b = enrichCoords(); if(a||b) saveLocal(); }
 show(location.hash.slice(1)||"home");
+runSplash();
 loadLiveData();
 if(lsGet(LINK_KEY) || lsGet(WANT_KEY)){ setSyncState("connecting"); loadSync().catch(()=>{ sync.err="לא הצלחתי לטעון את רכיב הסנכרון"; setSyncState("error"); }); }
 </script>
