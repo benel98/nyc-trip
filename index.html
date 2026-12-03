@@ -1298,7 +1298,7 @@ function applyCostsPatch(){
   const s = data.settings; s.patches = Array.isArray(s.patches) ? s.patches : [];
   if(s.patches.includes(COSTS_PATCH)) return false;
   const add = e => { if(!data.expenses.some(x=>x.id===e.id)) data.expenses.push(e); };
-  add({id:2026120320, title:"טיסות אל על לשניכם, ועוד 2,618 נקודות", amount:1822.89, currency:"USD", category:"תחבורה", date:"2026-11-30", paidBy:0, shared:true, prepaid:true});
+  add({id:2026120320, title:"טיסות אל על לשניכם, אחרי שובר", amount:2932, currency:"ILS", category:"תחבורה", date:"2026-11-30", paidBy:0, shared:true, prepaid:true});
   add({id:2026120321, title:"מלון, 13 לילות כולל מסים", amount:2693.82, currency:"USD", category:"לינה", date:"2026-12-02", paidBy:0, shared:true, prepaid:true});
   s.patches.push(COSTS_PATCH);
   return true;
