@@ -1040,15 +1040,15 @@ function renderBudget(){
   </div>`;
   // who owes whom: shared expenses split equally
   let bal = 0; // positive: traveller 2 owes traveller 1
-  data.expenses.forEach(e=>{ if(e.shared!==false){ const v=toUSD(e)/2; bal += (Number(e.paidBy)===1 ? -v : v); } });
-  document.getElementById("budgetBalance").innerHTML = data.expenses.length ? `<div class="card row"><span class="bullet-ico" style="--c:var(--line-blue)">${svgUse("i-wallet","ico")}</span><div class="grow">${Math.abs(bal)<0.5?`<b>אתם מאוזנים</b><div class="meta">כל ההוצאות המשותפות מתחלקות שווה בשווה</div>`:`<b>${esc(bal>0?names[1]:names[0])} חייב/ת ל${esc(bal>0?names[0]:names[1])} ${usd(Math.abs(bal))}</b><div class="meta">${ils(Math.abs(bal)*r)} · לפי ההוצאות המשותפות</div>`}</div></div>` : "";
+  data.expenses.forEach(e=>{ if(e.shared!==false && !e.prepaid){ const v=toUSD(e)/2; bal += (Number(e.paidBy)===1 ? -v : v); } });
+  document.getElementById("budgetBalance").innerHTML = data.expenses.some(e=>!e.prepaid) ? `<div class="card row"><span class="bullet-ico" style="--c:var(--line-blue)">${svgUse("i-wallet","ico")}</span><div class="grow">${Math.abs(bal)<0.5?`<b>אתם מאוזנים</b><div class="meta">כל ההוצאות המשותפות מתחלקות שווה בשווה</div>`:`<b>${esc(bal>0?names[1]:names[0])} חייב/ת ל${esc(bal>0?names[0]:names[1])} ${usd(Math.abs(bal))}</b><div class="meta">${ils(Math.abs(bal)*r)} · לפי ההוצאות המשותפות</div>`}</div></div>` : "";
   const byCat = {}; data.expenses.forEach(e=>byCat[e.category||"אחר"]=(byCat[e.category||"אחר"]||0)+toUSD(e));
   const maxC = Math.max(1,...Object.values(byCat));
   document.getElementById("budgetCats").innerHTML = Object.keys(byCat).length ? `<div class="card">${Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div class="cat-bar" style="--c:var(${CAT_COLOR[c]||"--line-brown"})"><span style="width:64px">${esc(c)}</span><span class="bar"><i style="width:${v/maxC*100}%"></i></span><span class="n">${usd(v)}</span></div>`).join("")}</div>` : "";
   const sorted = [...data.expenses].sort((a,b)=>(b.date||"").localeCompare(a.date||"")||b.id-a.id);
   document.getElementById("budgetList").innerHTML = sorted.length ? `<div class="card" style="padding-block:6px">${sorted.map(e=>{
     const v = toUSD(e);
-    return `<button class="exp-row" onclick="openForm('expense',${Number(e.id)})"><span class="bullet-ico" style="--c:var(${CAT_COLOR[e.category]||"--line-brown"});width:34px;height:34px;font-size:.8rem;font-weight:900">${esc((e.category||"א").slice(0,1))}</span><span class="grow"><span class="card-title" style="font-size:1rem;display:block">${esc(e.title)}</span><span class="meta">${e.date?esc(shortDate(e.date))+" · ":""}${esc(names[Number(e.paidBy)||0]||"")} שילם/ה${e.shared===false?" · אישי":""}</span></span><span class="amt"><b>${e.currency==="ILS"?ils(e.amount):usd(v)}</b><span>${e.currency==="ILS"?usd(v):ils(v*r)}</span></span></button>`;
+    return `<button class="exp-row" onclick="openForm('expense',${Number(e.id)})"><span class="bullet-ico" style="--c:var(${CAT_COLOR[e.category]||"--line-brown"});width:34px;height:34px;font-size:.8rem;font-weight:900">${esc((e.category||"א").slice(0,1))}</span><span class="grow"><span class="card-title" style="font-size:1rem;display:block">${esc(e.title)}</span><span class="meta">${e.date?esc(shortDate(e.date))+" · ":""}${e.prepaid?"שולם מראש":esc(names[Number(e.paidBy)||0]||"")+" שילם/ה"+(e.shared===false?" · אישי":"")}</span></span><span class="amt"><b>${e.currency==="ILS"?ils(e.amount):usd(v)}</b><span>${e.currency==="ILS"?usd(v):ils(v*r)}</span></span></button>`;
   }).join("")}</div>` : emptyBox("עוד אין הוצאות", "openForm('expense')", "הוספת הוצאה");
 }
 
@@ -1234,7 +1234,7 @@ const HOTEL_LL = [40.75014, -73.93689], EWR_LL = [40.69250, -74.16861];
 function applyTripPatch(){
   const s = data.settings;
   s.patches = Array.isArray(s.patches) ? s.patches : [];
-  if(s.patches.includes(TRIP_PATCH)) return false;
+  if(s.patches.includes(TRIP_PATCH)) return applyCostsPatch();
   const U = "2026-12-03";
   if(s.end === "2027-03-15") s.end = "2027-03-14";
   if(!s.hotel) s.hotel = "Hilton Garden Inn Long Island City";
@@ -1289,6 +1289,18 @@ function applyTripPatch(){
   C(2026120311, "להתקין את אפליקציית Vivid Seats (שם נמצאים הכרטיסים למשחק)");
   C(2026120312, "לבקש מהמלון קומה נמוכה ופתרון לפתיחת הדלת בשבת");
   s.patches.push(TRIP_PATCH);
+  applyCostsPatch();
+  return true;
+}
+// Paid in advance (from the confirmations). Shown in the budget, left out of who-owes-whom.
+const COSTS_PATCH = "trip-costs-2026-12-03";
+function applyCostsPatch(){
+  const s = data.settings; s.patches = Array.isArray(s.patches) ? s.patches : [];
+  if(s.patches.includes(COSTS_PATCH)) return false;
+  const add = e => { if(!data.expenses.some(x=>x.id===e.id)) data.expenses.push(e); };
+  add({id:2026120320, title:"טיסות אל על (2 נוסעים, ועוד 2,618 נקודות)", amount:1822.89, currency:"USD", category:"תחבורה", date:"2026-11-30", paidBy:0, shared:true, prepaid:true});
+  add({id:2026120321, title:"מלון Hilton Garden Inn (13 לילות, כולל מסים)", amount:2693.82, currency:"USD", category:"לינה", date:"2026-12-02", paidBy:0, shared:true, prepaid:true});
+  s.patches.push(COSTS_PATCH);
   return true;
 }
 
