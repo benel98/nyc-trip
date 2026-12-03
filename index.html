@@ -165,6 +165,9 @@
     .day-tab.has .bullet { opacity:.85; }
     .day-tab.has::after { content:""; position:absolute; top:0; inset-inline-end:0; width:9px; height:9px; border-radius:50%; background:var(--gold); border:2px solid var(--page); }
     .day-tab.active { color:var(--text); }
+    .tab-wx { font-size:.68rem; font-weight:800; line-height:1; white-space:nowrap; font-variant-numeric:tabular-nums; }
+    .wx:has(small) { flex-wrap:wrap; justify-content:center; border-radius:14px; }
+    .wx small { flex-basis:100%; display:block; font-size:.66rem; font-weight:700; color:var(--muted); text-align:center; margin-top:2px; }
     .day-tab.active .bullet { opacity:1; box-shadow:0 0 0 3px var(--page), 0 0 0 5.5px var(--c); }
 
     /* ---------- lists ---------- */
@@ -919,7 +922,14 @@ function rerender(){ if(RENDER[current]) RENDER[current](); }
 const WX = c => c===0?"☀️":c<=2?"🌤️":c===3?"☁️":c<=48?"🌫️":c<=57?"🌦️":c<=67?"🌧️":c<=77?"❄️":c<=82?"🌧️":c<=86?"🌨️":"⛈️";
 function readCache(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } }
 function ageLabel(t){ const m=Math.round((Date.now()-t)/60000); if(m<60) return "לפני "+Math.max(m,1)+" דק׳"; const h=Math.round(m/60); return h<48 ? "לפני "+h+" שע׳" : "לפני "+Math.round(h/24)+" ימים"; }
-let forecast = (readCache("nyc-last-weather")||{}).daily || null;
+let forecast = (readCache("nyc-last-weather")||{}).daily || null, forecastT = (readCache("nyc-last-weather")||{}).t || 0;
+// forecast for one day, or null (the last day of the 16 often comes back without a weather code)
+function fcFor(d){
+  if(!forecast || !forecast.time) return null;
+  const i = forecast.time.indexOf(d);
+  if(i<0 || forecast.code[i]==null || forecast.max[i]==null || forecast.min[i]==null) return null;
+  return {code:forecast.code[i], max:Math.round(forecast.max[i]), min:Math.round(forecast.min[i])};
+}
 function paintWeather(w, cached){
   document.getElementById("weatherTemp").textContent = w.temp;
   document.getElementById("weatherDesc").textContent = cached ? "שמור "+ageLabel(w.t) : w.icon+" ניו יורק";
@@ -930,7 +940,7 @@ async function loadLiveData(){
     const w = await r.json();
     const v = {temp:Math.round(w.current.temperature_2m)+"°", icon:WX(w.current.weather_code), t:Date.now(),
       daily:{time:w.daily.time, max:w.daily.temperature_2m_max, min:w.daily.temperature_2m_min, code:w.daily.weather_code}};
-    forecast = v.daily; paintWeather(v,false);
+    forecast = v.daily; forecastT = v.t; paintWeather(v,false);
     try{ localStorage.setItem("nyc-last-weather", JSON.stringify(v)); }catch(_){}
     if(current==="schedule") renderSchedule();
   }catch(e){
@@ -1014,13 +1024,16 @@ function renderSchedule(){
   const has = new Set(data.events.map(e=>e.day));
   document.getElementById("dayTabs").innerHTML = days.map(d=>{
     const dt = toDate(d), wd = dt.toLocaleDateString("he-IL",{timeZone:"UTC",weekday:"short"});
-    return `<button class="day-tab ${d===currentDay?"active":""} ${has.has(d)?"has":""}" role="tab" aria-selected="${d===currentDay}" style="--c:var(${lineVar(d)})" aria-label="${esc(fmtDate(d))}${has.has(d)?", יש תוכניות":""}" onclick="currentDay='${d}';renderSchedule()"><span class="bullet">${dt.getUTCDate()}</span><span class="wd">${esc(wd)}</span></button>`;
+    return `<button class="day-tab ${d===currentDay?"active":""} ${has.has(d)?"has":""}" role="tab" aria-selected="${d===currentDay}" style="--c:var(${lineVar(d)})" aria-label="${esc(fmtDate(d))}${has.has(d)?", יש תוכניות":""}" onclick="currentDay='${d}';renderSchedule()"><span class="bullet">${dt.getUTCDate()}</span><span class="wd">${esc(wd)}</span>${(f=>f?`<span class="tab-wx" aria-label="תחזית ${f.max} מעלות">${WX(f.code)}<bdi dir="ltr">${f.max}°</bdi></span>`:"")(fcFor(d))}</button>`;
   }).join("");
   const act = document.querySelector(".day-tab.active"); if(act) act.scrollIntoView({inline:"center",block:"nearest"});
 
   const evs = data.events.filter(e=>e.day===currentDay).sort((a,b)=>a.time.localeCompare(b.time));
   let wx = "";
-  if(forecast && forecast.time){ const i = forecast.time.indexOf(currentDay); if(i>=0) wx = `<span class="wx" title="תחזית">${WX(forecast.code[i])} ${Math.round(forecast.max[i])}°/${Math.round(forecast.min[i])}°</span>`; }
+  { const f = fcFor(currentDay);
+    if(f){ const ahead = dayDiff(today, currentDay), old = Date.now()-forecastT > 12*3600e3;
+      const note = old ? "שמור "+ageLabel(forecastT) : ahead > 7 ? "תחזית ראשונית" : "";
+      wx = `<span class="wx" title="תחזית">${WX(f.code)} <bdi dir="ltr">${f.max}°/${f.min}°</bdi>${note?`<small>${note}</small>`:""}</span>`; } }
   const sh = SHABBATOT.find(x=>x.fri===currentDay||x.sat===currentDay);
   const tripIdx = trip.indexOf(currentDay);
   let html = `<div class="day-head" style="--c:var(${lineVar(currentDay)})"><div><h3>${esc(fmtDate(currentDay))}</h3><div class="meta">${tripIdx>=0?`יום ${tripIdx+1} בטיול · `:""}${evs.length? evs.length+" אירועים":"יום פנוי"}</div></div>${wx}</div>`;
