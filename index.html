@@ -508,7 +508,7 @@
           <li><strong>מלון:</strong> המפתחות הם כרטיסים מגנטיים. כדאי לבקש קומה נמוכה ולשאול בקבלה על פתרון לשבת. לא אומת שיש מעלית שבת.</li>
           <li><strong>שישי:</strong> חנויות כשרות נסגרות מוקדם. Ouri's, למשל, עד 17:00 לפי YeahThatsKosher. קונים בבוקר וחוזרים למלון לפני השקיעה.</li>
         </ul>
-        <div class="btns"><button class="btn btn-soft btn-sm" onclick="placeFilter='בית כנסת';placesView='map';go('places')">בתי כנסת על המפה</button><a class="btn btn-soft btn-sm" href="tel:+17186090066">התקשרות לחב״ד LIC</a></div>
+        <div class="btns"><button class="btn btn-soft btn-sm" onclick="showSynagogues()">בתי כנסת על המפה</button><a class="btn btn-soft btn-sm" href="tel:+17186090066">התקשרות לחב״ד LIC</a></div>
         <p class="stamp"><b>נבדק</b> 3.12.2026 · chabadlic.com, GoKosher, Expedia/Hotels.com</p>
       </div>
       <div class="section-title">הכנות לשבת <span class="progress" id="shabProg"></span></div>
@@ -1539,6 +1539,11 @@ function renderMapData(){
 }
 function fitTo(lls){ if(!lls.length) return; if(lls.length===1) return map.easeTo({center:lls[0], zoom:14.5}); const b = new ML.LngLatBounds(lls[0], lls[0]); lls.forEach(l=>b.extend(l)); map.fitBounds(b, {padding:{top:60,bottom:170,left:50,right:70}, maxZoom:15, duration:600}); }
 function fitRoute(){ if(!map||!mapState.routeDay) return; const lls=data.events.filter(e=>e.day===mapState.routeDay).map(eventLL).filter(Boolean); if(lls.length) fitTo(lls); else toast("אין ביום הזה תוכניות עם מיקום"); }
+function showSynagogues(){
+  placeFilter="בית כנסת"; placesView="map"; go("places");
+  let n=0; const t=setInterval(()=>{ if(map && map.loaded && map.loaded() || ++n>40){ clearInterval(t); if(!map) return;
+    const lls=data.places.filter(p=>p.category==="בית כנסת"&&hasLL(p)).map(p=>[p.lng,p.lat]); const h=hotelLL(); if(h) lls.push(h); fitTo(lls); } },150);
+}
 function mapFitAll(){
   if(!map) return;
   const lls = mapItems().map(i=>i.ll); const h = hotelLL(); if(h) lls.push(h); if(mapState.me) lls.push(mapState.me);
