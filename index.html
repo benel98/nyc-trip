@@ -304,6 +304,19 @@
     .osm-credit { font-size:.7rem; color:var(--muted); margin-top:6px; }
     .maplibregl-ctrl-attrib { font-size:10px; }
 
+
+    /* opening animation: MTA bullets roll in (home-screen launch only) */
+    #splash { position:fixed; inset:0; z-index:9999; background:#fff; color:#0e1a3a; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; padding:24px; transition:opacity .25s ease; }
+    #splash.out { opacity:0; pointer-events:none; }
+    .sp-row { display:flex; gap:10px; direction:ltr; }
+    .sp-b { width:54px; height:54px; border-radius:50%; display:grid; place-items:center; color:#fff; font:700 32px/1 "Helvetica Neue",Helvetica,Arial,sans-serif; opacity:0; transform:translateX(-160px) rotate(-360deg); animation:spRoll .5s cubic-bezier(.2,.8,.25,1.12) forwards; }
+    .sp-b:nth-child(2){ animation-delay:.07s } .sp-b:nth-child(3){ animation-delay:.14s } .sp-b:nth-child(4){ animation-delay:.21s }
+    .sp-title { font-weight:900; font-size:2.1rem; line-height:1; opacity:0; animation:spFade .35s .3s ease-out forwards; }
+    .sp-title span { color:#b7791f; }
+    .sp-sub { font-weight:700; font-size:1rem; color:#55607a; max-width:86vw; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; opacity:0; animation:spFade .35s .45s ease-out forwards; }
+    @keyframes spRoll { to { opacity:1; transform:none; } }
+    @keyframes spFade { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation:none !important; transition:none !important; }
       .skyline .win { opacity:.9; }
@@ -311,6 +324,10 @@
   </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><div class="sp-row"><span class="sp-b" style="background:#0062CF">E</span><span class="sp-b" style="background:#FF6319">M</span><span class="sp-b" style="background:#FCCC0A;color:#111">R</span><span class="sp-b" style="background:#B933AD">7</span></div><div class="sp-title">NYC <span>Trip</span></div><div class="sp-sub" id="splashSub" dir="rtl"></div></div>
+<script>(function(){ var sa = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true, q = location.search;
+  if((!sa && q.indexOf("splash=1") < 0) || matchMedia("(prefers-reduced-motion: reduce)").matches) document.getElementById("splash").remove();
+  else document.getElementById("themeColor").setAttribute("content", "#ffffff"); })();</script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-6h4v6"/></symbol>
   <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
@@ -499,6 +516,18 @@
         <p class="meta" style="margin-top:8px">הטלפון מתעדכן לבד. שעון מעורר ידני צריך לכוון. ביום ראשון 14.3 תקומו שעה "מוקדם" יותר.</p>
         <p class="stamp"><b>נבדק</b> 2.12.2026 · timeanddate.com</p>
       </div>
+      <div class="card">
+        <div class="card-title">שבת במלון שלכם (Long Island City)</div>
+        <ul style="padding-inline-start:20px;margin-top:8px" class="stack">
+          <li><strong>בית כנסת:</strong> Chabad of Long Island City, ברחוב 48th Ave, בערך 24 דקות הליכה (הערכה). בשבת בבוקר יש שחרית וקידוש. שעת קבלת שבת לא מפורסמת, כדאי להתקשר: 718-609-0066.</li>
+          <li><strong>אוכל:</strong> לא מצאתי מסעדה כשרה מאומתת במרחק הליכה מהמלון. אוכל כשר יש במנהטן, תחנה או שתיים בקו E או M. בחדר יש מקרר ומיקרוגל.</li>
+          <li><strong>עירוב:</strong> לא מצאתי עירוב ב-Long Island City. עדיף להניח שאין.</li>
+          <li><strong>מלון:</strong> המפתחות הם כרטיסים מגנטיים. כדאי לבקש קומה נמוכה ולשאול בקבלה על פתרון לשבת. לא אומת שיש מעלית שבת.</li>
+          <li><strong>שישי:</strong> חנויות כשרות נסגרות מוקדם. Ouri's, למשל, עד 17:00 לפי YeahThatsKosher. קונים בבוקר וחוזרים למלון לפני השקיעה.</li>
+        </ul>
+        <div class="btns"><button class="btn btn-soft btn-sm" onclick="showSynagogues()">בתי כנסת על המפה</button><a class="btn btn-soft btn-sm" href="tel:+17186090066">התקשרות לחב״ד LIC</a></div>
+        <p class="stamp"><b>נבדק</b> 3.12.2026 · chabadlic.com, GoKosher, Expedia/Hotels.com</p>
+      </div>
       <div class="section-title">הכנות לשבת <span class="progress" id="shabProg"></span></div>
       <div class="card" id="shabbatChecks"></div>
       <button class="btn btn-soft btn-block" onclick="placeFilter='כשר';go('places')"><svg class="ico sm"><use href="#i-pin"/></svg>מקומות כשרים ובתי כנסת שלי</button>
@@ -507,6 +536,17 @@
     <!-- GUIDE -->
     <section class="screen guide" id="screen-guide" aria-label="מדריך">
       <div class="scene"><svg class="scene-art" viewBox="0 0 400 140" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false"><defs><linearGradient id="sbL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0e1a3a"/><stop offset="0.6" stop-color="#2b2a70"/><stop offset="1" stop-color="#e2725b"/></linearGradient><radialGradient id="sgL" cx="92" cy="18" r="70" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#f4b73f" stop-opacity=".55"/><stop offset="1" stop-color="#f4b73f" stop-opacity="0"/></radialGradient></defs><rect width="400" height="140" fill="url(#sbL)"/><rect width="400" height="140" fill="url(#sgL)"/><g fill="#1d2a63" opacity="0.85"><rect x="170" y="108" width="13" height="32"/><rect x="185" y="101" width="12" height="39"/><rect x="199" y="110" width="17" height="30"/><rect x="218" y="109" width="11" height="31"/><rect x="229" y="98" width="17" height="42"/><rect x="248" y="96" width="13" height="44"/><rect x="263" y="107" width="17" height="33"/><rect x="282" y="102" width="17" height="38"/><rect x="301" y="97" width="12" height="43"/><rect x="315" y="106" width="12" height="34"/><rect x="328" y="90" width="21" height="50"/><rect x="351" y="92" width="22" height="48"/><rect x="373" y="108" width="22" height="32"/><rect x="395" y="90" width="14" height="50"/></g><rect x="0" y="116" width="400" height="24" fill="#0e1a3a"/><g fill="#f4b73f" opacity=".35"><rect x="242" y="132" width="21" height="1.4" rx=".7"/><rect x="202" y="134" width="12" height="1.4" rx=".7"/><rect x="187" y="123" width="9" height="1.4" rx=".7"/><rect x="69" y="135" width="14" height="1.4" rx=".7"/><rect x="132" y="133" width="17" height="1.4" rx=".7"/><rect x="215" y="136" width="20" height="1.4" rx=".7"/><rect x="293" y="131" width="25" height="1.4" rx=".7"/><rect x="299" y="133" width="26" height="1.4" rx=".7"/><rect x="118" y="130" width="8" height="1.4" rx=".7"/><rect x="143" y="125" width="18" height="1.4" rx=".7"/><rect x="277" y="123" width="14" height="1.4" rx=".7"/><rect x="324" y="128" width="17" height="1.4" rx=".7"/><rect x="63" y="122" width="23" height="1.4" rx=".7"/><rect x="327" y="135" width="10" height="1.4" rx=".7"/></g><polygon points="44,118 62,108 138,108 156,118" fill="#0b1430"/><rect x="72" y="98" width="56" height="10" fill="#0b1430"/><rect x="80" y="74" width="40" height="26" fill="#0b1430"/><rect x="76" y="71" width="48" height="4" fill="#0b1430"/><g fill="#f4b73f" opacity=".5"><rect x="86" y="80" width="3" height="12"/><rect x="98.5" y="80" width="3" height="12"/><rect x="111" y="80" width="3" height="12"/></g><g fill="#3aa58f"><polygon points="88,71 112,71 109,52 106,40 94,40 91,52"/><circle cx="100" cy="35" r="4.6"/><polygon points="94,42 97,41 92,15 89,16"/><rect x="104" y="44" width="6" height="10" rx="1" transform="rotate(-14 107 49)"/><rect x="86" y="12" width="7" height="3.5" rx="1"/></g><g stroke="#3aa58f" stroke-width="1.6" stroke-linecap="round"><line x1="100" y1="33" x2="91.5" y2="29.9"/><line x1="100" y1="33" x2="94.2" y2="26.1"/><line x1="100" y1="33" x2="98.4" y2="24.1"/><line x1="100" y1="33" x2="101.6" y2="24.1"/><line x1="100" y1="33" x2="105.8" y2="26.1"/><line x1="100" y1="33" x2="108.5" y2="29.9"/><line x1="100" y1="33" x2="91.0" y2="32.2"/></g><path d="M89.5,12 C86,8 89,5 90,1 C91,5 95,7 92,12 Z" fill="#f4b73f"/></svg><div class="scene-text"><h2>מדריך לטיול ראשון</h2><p>נבדק 2.12.2026</p></div></div>
+
+      <div class="card">
+        <h3>המלון שלכם: Long Island City</h3>
+        <ul>
+          <li><strong>מ-JFK למלון:</strong> AirTrain לתחנת Jamaica ($8.75), ומשם קו E ישירות ל-Queens Plaza ($3). התחנה דקה הליכה מהמלון. מונית מ-JFK לאזור עולה לפי מונה, ונמל התעופה מעריך כ-$70 בלי טיפ. המחיר הקבוע של $70 חל רק על נסיעות למנהטן.</li>
+          <li><strong>למנהטן:</strong> קווי E ו-M מ-Queens Plaza מגיעים ל-Lexington Av/53 St ול-5 Av/53 St. קו R ותחנת Queensboro Plaza (קווים 7, N, W) נמצאים בערך 4 דקות הליכה.</li>
+          <li><strong>לנוארק ב-14.3:</strong> הטיסה יוצאת מנוארק ולא מ-JFK. ברכב בערך שעה, במונה ועוד $20 תוספת נוארק ואגרות. ברכבת: קו E ל-34 St–Penn Station ואז NJ Transit לשדה ($16.80, כולל AirTrain). עם מזוודות, רכב נוח יותר. בסופי שבוע יש לפעמים שינויים בקווים.</li>
+          <li><strong>כשרות:</strong> Taïm ב-Long Island City כבר לא כשר, למרות שהוא עדיין מופיע ככשר באתרים ישנים. אוכל כשר יש במידטאון איסט, תחנה או שתיים ברכבת. הוספתי כמה מקומות למסך המקומות.</li>
+        </ul>
+        <p class="stamp"><b>נבדק</b> 3.12.2026 · mta.info, jfkairport.com, nyc.gov/tlc, YeahThatsKosher</p>
+      </div>
 
       <div class="card">
         <h3>מ-JFK לעיר</h3>
@@ -638,6 +678,7 @@
         <div class="card-title" style="margin-bottom:12px">המלון</div>
         <label for="sHotel">שם</label><input id="sHotel" placeholder="לדוגמה: Hotel Name">
         <label for="sAddr">כתובת באנגלית</label><input id="sAddr" class="ltr" placeholder="123 W 45th St, New York, NY">
+        <label for="sPhone">טלפון המלון</label><input id="sPhone" class="ltr" type="tel" placeholder="+1 ...">
         <div class="row between"><span class="meta" id="hotelLocStatus"></span><button class="btn btn-soft btn-sm" onclick="locateHotel()"><svg class="ico sm"><use href="#i-pin"/></svg>איתור על המפה</button></div>
       </div>
       <div class="card">
@@ -704,7 +745,9 @@ const SHABBAT_CHECKS = [
   "לקנות אוכל לשבת עד שישי בצהריים, חנויות כשרות נסגרות מוקדם",
   "להגיע למלון שעה לפני הדלקת נרות, שישי אחה״צ פקוק",
   "למצוא בית כנסת במרחק הליכה ולשמור אותו במקומות",
-  "לכוון שעון מעורר ידני לפני 14.3 (שעון קיץ)"
+  "לכוון שעון מעורר ידני לפני 14.3 (שעון קיץ)",
+  "להתקשר ל-Chabad LIC (718-609-0066): זמני תפילה ואפשרות לארוחת שבת",
+  "לקנות אוכל מוכן לשבת בחמישי או בשישי בבוקר במנהטן (בחדר יש מקרר)"
 ];
 
 const defaultData = {
@@ -820,6 +863,29 @@ document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=
 document.getElementById("backBtn").onclick = ()=>go(PARENT[current]||"home");
 document.getElementById("fab").onclick = e => openForm(e.currentTarget.dataset.form, null, current==="schedule" ? {day:currentDay} : null);
 
+
+/* ================= opening animation ================= */
+function splashLine(t = nycToday()){
+  const s = S(), days = tripDays();
+  if(!days.length) return "";
+  if(t < s.start){ const n = dayDiff(t, s.start); return n===1 ? "מחר טסים!" : `עוד ${n} ימים`; }
+  if(t > s.end) return "היה מדהים";
+  const evs = data.events.filter(e=>e.day===t).sort((a,b)=>(a.time||"").localeCompare(b.time||""));
+  if(t === s.end){ const f = evs.find(e=>/טיסה/.test(e.title)); return "יום אחרון" + (f ? ` · טיסה ב-${f.time}${/newark|נוארק/i.test((f.place||"")+f.title) ? " מנוארק" : ""}` : ""); }
+  return `יום ${dayDiff(s.start,t)+1} מתוך ${days.length}` + (evs[0] ? ` · ${evs[0].time} ${evs[0].title}` : "");
+}
+function runSplash(){
+  const el = document.getElementById("splash"); if(!el) return;
+  document.getElementById("splashSub").textContent = splashLine();
+  document.getElementById("themeColor").setAttribute("content", "#ffffff");
+  let done = false;
+  const hide = () => { if(done) return; done = true; el.classList.add("out"); applyTheme(document.documentElement.getAttribute("data-theme")||"light"); setTimeout(()=>el.remove(), 300); };
+  el.addEventListener("pointerdown", hide);
+  // leave after the last part has finished animating (timers alone drift on slow phones); hard cap as a fallback
+  document.getElementById("splashSub").addEventListener("animationend", ()=>setTimeout(hide, 300), {once:true});
+  setTimeout(hide, 2500);
+}
+
 /* ================= theme ================= */
 function applyTheme(t){
   document.documentElement.setAttribute("data-theme", t);
@@ -915,7 +981,7 @@ function renderHome(){
   let cards = "";
   if(s.address){
     cards += `<div class="card"><div class="feature"><span class="bullet-ico" style="--c:var(--line-lime)">${svgUse("i-bed","ico")}</span><div class="grow"><div class="card-title">${esc(s.hotel||"המלון שלי")}</div><div class="meta ltr" style="text-align:right">${esc(s.address)}</div></div></div>
-      <div class="btns"><a class="btn btn-primary btn-sm" href="${esc(mapUrl(s.address))}" target="_blank" rel="noopener">${svgUse("i-nav")}חזרה למלון</a><button class="btn btn-soft btn-sm" onclick="openDriver()">להראות לנהג</button></div></div>`;
+      <div class="btns"><a class="btn btn-primary btn-sm" href="${esc(hotelLL() ? navUrl({lat:s.hotelLat,lng:s.hotelLng}) : mapUrl(s.address))}" target="_blank" rel="noopener">${svgUse("i-nav")}חזרה למלון</a><button class="btn btn-soft btn-sm" onclick="openDriver()">להראות לנהג</button>${s.hotelPhone?`<a class="btn btn-soft btn-sm" href="tel:${esc(s.hotelPhone.replace(/[^+\d]/g,""))}">${svgUse("i-phone")}התקשרות</a>`:""}</div></div>`;
   } else {
     cards += `<button class="card feature" onclick="go('settings')"><span class="bullet-ico" style="--c:var(--line-lime)">${svgUse("i-bed","ico")}</span><div class="grow"><div class="card-title">הוסיפו את המלון</div><div class="meta">כפתור "חזרה למלון" וכתובת להראות לנהג</div></div></button>`;
   }
@@ -1014,15 +1080,15 @@ function renderBudget(){
   </div>`;
   // who owes whom: shared expenses split equally
   let bal = 0; // positive: traveller 2 owes traveller 1
-  data.expenses.forEach(e=>{ if(e.shared!==false){ const v=toUSD(e)/2; bal += (Number(e.paidBy)===1 ? -v : v); } });
-  document.getElementById("budgetBalance").innerHTML = data.expenses.length ? `<div class="card row"><span class="bullet-ico" style="--c:var(--line-blue)">${svgUse("i-wallet","ico")}</span><div class="grow">${Math.abs(bal)<0.5?`<b>אתם מאוזנים</b><div class="meta">כל ההוצאות המשותפות מתחלקות שווה בשווה</div>`:`<b>${esc(bal>0?names[1]:names[0])} חייב/ת ל${esc(bal>0?names[0]:names[1])} ${usd(Math.abs(bal))}</b><div class="meta">${ils(Math.abs(bal)*r)} · לפי ההוצאות המשותפות</div>`}</div></div>` : "";
+  data.expenses.forEach(e=>{ if(e.shared!==false && !e.prepaid){ const v=toUSD(e)/2; bal += (Number(e.paidBy)===1 ? -v : v); } });
+  document.getElementById("budgetBalance").innerHTML = data.expenses.some(e=>!e.prepaid) ? `<div class="card row"><span class="bullet-ico" style="--c:var(--line-blue)">${svgUse("i-wallet","ico")}</span><div class="grow">${Math.abs(bal)<0.5?`<b>אתם מאוזנים</b><div class="meta">כל ההוצאות המשותפות מתחלקות שווה בשווה</div>`:`<b>${esc(bal>0?names[1]:names[0])} חייב/ת ל${esc(bal>0?names[0]:names[1])} ${usd(Math.abs(bal))}</b><div class="meta">${ils(Math.abs(bal)*r)} · לפי ההוצאות המשותפות</div>`}</div></div>` : "";
   const byCat = {}; data.expenses.forEach(e=>byCat[e.category||"אחר"]=(byCat[e.category||"אחר"]||0)+toUSD(e));
   const maxC = Math.max(1,...Object.values(byCat));
   document.getElementById("budgetCats").innerHTML = Object.keys(byCat).length ? `<div class="card">${Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div class="cat-bar" style="--c:var(${CAT_COLOR[c]||"--line-brown"})"><span style="width:64px">${esc(c)}</span><span class="bar"><i style="width:${v/maxC*100}%"></i></span><span class="n">${usd(v)}</span></div>`).join("")}</div>` : "";
   const sorted = [...data.expenses].sort((a,b)=>(b.date||"").localeCompare(a.date||"")||b.id-a.id);
   document.getElementById("budgetList").innerHTML = sorted.length ? `<div class="card" style="padding-block:6px">${sorted.map(e=>{
     const v = toUSD(e);
-    return `<button class="exp-row" onclick="openForm('expense',${Number(e.id)})"><span class="bullet-ico" style="--c:var(${CAT_COLOR[e.category]||"--line-brown"});width:34px;height:34px;font-size:.8rem;font-weight:900">${esc((e.category||"א").slice(0,1))}</span><span class="grow"><span class="card-title" style="font-size:1rem;display:block">${esc(e.title)}</span><span class="meta">${e.date?esc(shortDate(e.date))+" · ":""}${esc(names[Number(e.paidBy)||0]||"")} שילם/ה${e.shared===false?" · אישי":""}</span></span><span class="amt"><b>${e.currency==="ILS"?ils(e.amount):usd(v)}</b><span>${e.currency==="ILS"?usd(v):ils(v*r)}</span></span></button>`;
+    return `<button class="exp-row" onclick="openForm('expense',${Number(e.id)})"><span class="bullet-ico" style="--c:var(${CAT_COLOR[e.category]||"--line-brown"});width:34px;height:34px;font-size:.8rem;font-weight:900">${esc((e.category||"א").slice(0,1))}</span><span class="grow"><span class="card-title" style="font-size:1rem;display:block">${esc(e.title)}</span><span class="meta">${e.date?esc(shortDate(e.date))+" · ":""}${e.prepaid?"שולם מראש":esc(names[Number(e.paidBy)||0]||"")+" שילם/ה"+(e.shared===false?" · אישי":"")}</span></span><span class="amt"><b>${e.currency==="ILS"?ils(e.amount):usd(v)}</b><span>${e.currency==="ILS"?usd(v):ils(v*r)}</span></span></button>`;
   }).join("")}</div>` : emptyBox("עוד אין הוצאות", "openForm('expense')", "הוספת הוצאה");
 }
 
@@ -1100,14 +1166,14 @@ function renderSettings(){
   renderSyncCard();
   const s = S();
   $("sStart").value=s.start; $("sEnd").value=s.end; $("sName1").value=s.names[0]; $("sName2").value=s.names[1];
-  $("sHotel").value=s.hotel; $("sAddr").value=s.address; $("sRate").value=s.rate; $("sFee").value=s.fee;
+  $("sHotel").value=s.hotel; $("sAddr").value=s.address; $("sPhone").value=s.hotelPhone||""; $("sRate").value=s.rate; $("sFee").value=s.fee;
   $("hotelLocStatus").textContent = hotelLL() ? "📍 מיקום המלון שמור" : "עוד אין מיקום על המפה";
 }
 function saveSettings(){
   const g = k => $(k).value.trim();
   if(g("sStart") && g("sEnd") && g("sEnd") < g("sStart")) return toast("תאריך הסיום לפני תאריך ההתחלה");
   Object.assign(data.settings, {start:g("sStart"), end:g("sEnd"), names:[g("sName1")||"נוסע 1", g("sName2")||"נוסע 2"],
-    hotel:g("sHotel"), address:g("sAddr"), rate:parseFloat(g("sRate"))||3.16, fee:Math.max(0,parseFloat(g("sFee"))||0)});
+    hotel:g("sHotel"), address:g("sAddr"), hotelPhone:g("sPhone"), rate:parseFloat(g("sRate"))||3.16, fee:Math.max(0,parseFloat(g("sFee"))||0)});
   saveData(); toast("נשמר");
 }
 
@@ -1199,6 +1265,85 @@ document.getElementById("sheetForm").addEventListener("submit", e=>{
 
 
 
+
+/* ================= trip data (from the booking confirmations, verified 3.12.2026) ================= */
+// Applied once (flag in settings.patches, which syncs). Adds items only if their id is missing and fills
+// settings only where they still hold the defaults, so nothing the travellers entered is overwritten.
+const TRIP_PATCH = "trip-2026-12-03";
+const HOTEL_LL = [40.75014, -73.93689], EWR_LL = [40.69250, -74.16861];
+function applyTripPatch(){
+  const s = data.settings;
+  s.patches = Array.isArray(s.patches) ? s.patches : [];
+  if(s.patches.includes(TRIP_PATCH)) return applyCostsPatch();
+  const U = "2026-12-03";
+  if(s.end === "2027-03-15") s.end = "2027-03-14";
+  if(!s.hotel) s.hotel = "Hilton Garden Inn Long Island City";
+  if(!s.address) s.address = "29-21 41st Avenue, Long Island City, NY 11101";
+  if(!s.hotelPhone) s.hotelPhone = "+1 718-663-7351";
+  if(typeof s.hotelLat !== "number"){ s.hotelLat = HOTEL_LL[0]; s.hotelLng = HOTEL_LL[1]; }
+  if(s.names && s.names[0]==="אני" && s.names[1]==="השותף") s.names = ["בנאל","מעיין"];
+  const addTo = (list, item) => { if(!data[list].some(x=>x.id===item.id)) data[list].push(item); };
+  // landing: update the placeholder event if it was never edited
+  const land = data.events.find(e=>e.id===1);
+  if(land && land.time==="14:00" && land.title==="נחיתה ב-JFK"){
+    Object.assign(land, {time:"14:05", place:"JFK Airport", lat:40.63972, lng:-73.77889,
+      note:"LY9, טרמינל 4. המראה 09:05 שעון ישראל.\nלמלון: AirTrain ל-Jamaica ($8.75), ומשם קו E ישירות ל-Queens Plaza ($3). התחנה דקה הליכה מהמלון."});
+  }
+  addTo("events", {id:2027030102, day:"2027-03-01", time:"15:00", title:"צ'ק-אין במלון", place:"Hilton Garden Inn Long Island City", lat:HOTEL_LL[0], lng:HOTEL_LL[1],
+    note:"אישור Booking 5704523177. מצלמים דרכון וכרטיס אשראי בקבלה."});
+  addTo("events", {id:2027031401, day:"2027-03-14", time:"09:45", title:"יציאה מהמלון לנוארק", place:"Newark Liberty International Airport", lat:EWR_LL[0], lng:EWR_LL[1],
+    note:"הלילה עברו לשעון קיץ: השעון זז שעה קדימה.\nצ'ק-אאוט עד 12:00. ברכב בערך שעה בלי פקקים. במונית: מונה + $20 תוספת נוארק + אגרות.\nברכבת: קו E ל-34 St–Penn Station, ומשם NJ Transit לשדה ($16.80, כולל AirTrain)."});
+  addTo("events", {id:2027031402, day:"2027-03-14", time:"11:15", title:"להגיע לטרמינל B", place:"Newark Liberty International Airport", lat:EWR_LL[0], lng:EWR_LL[1],
+    note:"3 שעות לפני הטיסה (המלצה מקובלת לטיסות בינלאומיות)."});
+  addTo("events", {id:2027031403, day:"2027-03-14", time:"14:15", title:"טיסה LY28 לתל אביב", place:"Newark Liberty International Airport", lat:EWR_LL[0], lng:EWR_LL[1],
+    note:"טרמינל B. מושבים 40J ו-40K. נחיתה ב-15.3 בשעה 06:30."});
+  const nycfc = data.tickets.find(t=>t.id===1);
+  if(nycfc && !nycfc.code){ nycfc.code = "82701401"; nycfc.note = "Vivid Seats · 2 כרטיסים · הכרטיסים נמצאים באפליקציית Vivid Seats"; }
+  addTo("tickets", {id:2027030190, title:"טיסה LY9: תל אביב ← JFK", type:"תחבורה", date:"2027-03-01", time:"09:05", place:"JFK Airport", code:"ZG3DYD", link:"https://booking.elal.com/manage/login?lang=he",
+    note:"המראה 09:05 שעון ישראל, נחיתה 14:05 בטרמינל 4. מושבים 43H ו-43J. לכל נוסע מזוודה עד 23 ק״ג וטרולי עד 8 ק״ג."});
+  addTo("tickets", {id:2027031490, title:"טיסה LY28: נוארק ← תל אביב", type:"תחבורה", date:"2027-03-14", time:"14:15", place:"Newark Liberty International Airport", code:"ZG3DYD", link:"https://booking.elal.com/manage/login?lang=he",
+    note:"יוצאת מנוארק (EWR) ולא מ-JFK. טרמינל B. מושבים 40J ו-40K. נחיתה ב-15.3 בשעה 06:30."});
+  addTo("tickets", {id:2027030191, title:"Hilton Garden Inn Long Island City", type:"לינה", date:"2027-03-01", time:"15:00", place:"29-21 41st Avenue, Long Island City, NY", code:"5704523177", link:"https://secure.booking.com/myreservations.html",
+    note:"13 לילות, צ'ק-אאוט ב-14.3 עד 12:00. ארוחת בוקר כלולה. ביטול חינם עד 28.2.2027 בשעה 23:59 (שעון ניו יורק). $2,693.82 כולל מסים, Booking יחייב אוטומטית. טלפון ‎+1 718-663-7351. ה-PIN לא נשמר באפליקציה."});
+  const P = (id, name, category, address, note, ll) => addTo("places", {id, name, category, address, note, lat:ll[0], lng:ll[1], updated:U});
+  P(2026120301, "Chabad of Long Island City", "בית כנסת", "10-29 48th Avenue, Long Island City, NY 11101",
+    "JCC–Chabad of West Queens. בית הכנסת הכי קרוב למלון, כ-24 דק׳ הליכה (הערכה). בשבת: שחרית וקידוש (לפי GoKosher ב-9:30, לוודא). שעת קבלת שבת לא מפורסמת. טלפון 718-609-0066, chabadlic.com. כדאי לתאם מראש.", [40.74414,-73.95242]);
+  P(2026120302, "Upper Midtown Chabad", "בית כנסת", "336 East 53rd Street, New York, NY 10022",
+    "ליד תחנת Lexington Av/53 St (קווי E ו-M מ-Queens Plaza). טלפון 212-319-1770. רחוק מדי להליכה מהמלון בשבת.", [40.75599,-73.96580]);
+  P(2026120303, "Abaita", "כשר", "145 East 49th Street, New York, NY 10017",
+    "חלבי: פיצה ופסטה. כשרות OK (לפי רשימת קהילת KJ).", [40.75576,-73.97203]);
+  P(2026120304, "Barnea Bistro", "כשר", "211 East 46th Street, New York, NY 10017",
+    "בשרי, מסעדת שף יקרה. כשרות OU. סגור בשישי ובשבת. כדאי להזמין מקום.", [40.75307,-73.97163]);
+  P(2026120305, "Mike's Bistro", "כשר", "127 East 54th Street, New York, NY 10022",
+    "בשרי. כשרות OU. ליד תחנת Lexington Av/53 St.", [40.75872,-73.97008]);
+  P(2026120306, "Milk & Honey", "כשר", "12 East 46th Street, New York, NY 10017",
+    "חלבי. כשרות OU (לפי רשימת קהילת KJ).", [40.75547,-73.97820]);
+  P(2026120307, "Grill Point (Upper East Side)", "כשר", "1215 Lexington Avenue, New York, NY 10028",
+    "שווארמה, שניצל וקבב. כשרות OU וועד הרבנים של קווינס. הכשרות נבדקה בספטמבר 2026 לפי KosherPlanit.", [40.77712,-73.95720]);
+  P(2026120308, "Ouri's Market", "כשר", "1160 3rd Avenue, New York, NY 10065",
+    "סופר כשר גדול עם אוכל מוכן, מקום טוב לקניות לשבת. לפי YeahThatsKosher: בשישי עד 17:00 ובשבת סגור (לוודא).", [40.76706,-73.96297]);
+  P(2026120309, "Queens Plaza (E, M, R)", "אחר", "Queens Plaza & Jackson Avenue, Long Island City",
+    "תחנת הרכבת הקרובה למלון, דקה הליכה. קו E מגיע ישירות מ-JFK (תחנת Sutphin Blvd) ומגיע גם למנהטן ולפן סטיישן.", [40.74910,-73.93722]);
+  const C = (id, text) => addTo("checklist", {id, text, done:false});
+  C(2026120310, "צ'ק-אין אונליין לאל על לפני הטיסה");
+  C(2026120311, "להתקין את אפליקציית Vivid Seats (שם נמצאים הכרטיסים למשחק)");
+  C(2026120312, "לבקש מהמלון קומה נמוכה ופתרון לפתיחת הדלת בשבת");
+  s.patches.push(TRIP_PATCH);
+  applyCostsPatch();
+  return true;
+}
+// Paid in advance (from the confirmations). Shown in the budget, left out of who-owes-whom.
+const COSTS_PATCH = "trip-costs-2026-12-03";
+function applyCostsPatch(){
+  const s = data.settings; s.patches = Array.isArray(s.patches) ? s.patches : [];
+  if(s.patches.includes(COSTS_PATCH)) return false;
+  const add = e => { if(!data.expenses.some(x=>x.id===e.id)) data.expenses.push(e); };
+  add({id:2026120320, title:"טיסות אל על לשניכם, אחרי שובר", amount:2932, currency:"ILS", category:"תחבורה", date:"2026-11-30", paidBy:0, shared:true, prepaid:true});
+  add({id:2026120321, title:"מלון, 13 לילות כולל מסים", amount:2693.82, currency:"USD", category:"לינה", date:"2026-12-02", paidBy:0, shared:true, prepaid:true});
+  s.patches.push(COSTS_PATCH);
+  return true;
+}
+
 /* ================= geo + map ================= */
 // Coordinates verified 2.12.2026 against Wikipedia (each article's coordinates).
 const CURATED = [
@@ -1219,7 +1364,7 @@ const CURATED = [
   {k:"jfk",  name:"JFK Airport", he:"נמל התעופה JFK", lat:40.63972, lng:-73.77889, tip:"AirTrain ל-Jamaica, ‏$8.75", useful:1},
   {k:"jam",  name:"Jamaica Station", he:"תחנת Jamaica", lat:40.69972, lng:-73.80778, tip:"מעבר מ-AirTrain לקו E או ל-LIRR", useful:1}
 ];
-const KNOWN = {"yankee stadium":[40.82917,-73.92639], "central park":[40.78222,-73.96528], "jfk airport":[40.63972,-73.77889], "jfk":[40.63972,-73.77889]};
+const KNOWN = {"yankee stadium":[40.82917,-73.92639], "central park":[40.78222,-73.96528], "jfk airport":[40.63972,-73.77889], "jfk":[40.63972,-73.77889], "newark liberty international airport":[40.69250,-74.16861], "newark airport":[40.69250,-74.16861], "ewr":[40.69250,-74.16861], "hilton garden inn long island city":[40.75014,-73.93689]};
 CURATED.forEach(c=>{ KNOWN[c.name.toLowerCase()] = [c.lat,c.lng]; });
 const hasLL = o => o && typeof o.lat==="number" && typeof o.lng==="number" && !isNaN(o.lat) && !isNaN(o.lng);
 const hotelLL = () => hasLL({lat:S().hotelLat, lng:S().hotelLng}) ? [S().hotelLng, S().hotelLat] : null;
@@ -1446,6 +1591,11 @@ function renderMapData(){
 }
 function fitTo(lls){ if(!lls.length) return; if(lls.length===1) return map.easeTo({center:lls[0], zoom:14.5}); const b = new ML.LngLatBounds(lls[0], lls[0]); lls.forEach(l=>b.extend(l)); map.fitBounds(b, {padding:{top:60,bottom:170,left:50,right:70}, maxZoom:15, duration:600}); }
 function fitRoute(){ if(!map||!mapState.routeDay) return; const lls=data.events.filter(e=>e.day===mapState.routeDay).map(eventLL).filter(Boolean); if(lls.length) fitTo(lls); else toast("אין ביום הזה תוכניות עם מיקום"); }
+function showSynagogues(){
+  placeFilter="בית כנסת"; placesView="map"; go("places");
+  let n=0; const t=setInterval(()=>{ if(map && map.loaded && map.loaded() || ++n>40){ clearInterval(t); if(!map) return;
+    const lls=data.places.filter(p=>p.category==="בית כנסת"&&hasLL(p)).map(p=>[p.lng,p.lat]); const h=hotelLL(); if(h) lls.push(h); fitTo(lls); } },150);
+}
 function mapFitAll(){
   if(!map) return;
   const lls = mapItems().map(i=>i.ll); const h = hotelLL(); if(h) lls.push(h); if(mapState.me) lls.push(mapState.me);
@@ -1622,14 +1772,14 @@ function onRemote(ev){
       pushDiff(); toast("הנתונים מהטלפון הזה הועלו לענן");
     } else {
       if(!linked){ lsSet("nyc-trip-local-backup", JSON.stringify(data)); }
-      applyMeta(sync.first.meta); applyItems(sync.first.items); saveLocal(); if(enrichCoords()) saveData(); rerender();
+      applyMeta(sync.first.meta); applyItems(sync.first.items); saveLocal(); { const a = applyTripPatch(), b = enrichCoords(); if(a||b) saveData(); } rerender();
       if(!linked) toast("מחובר. הנתונים המשותפים נטענו");
     }
     setSyncState(ev.fromCache ? "offline" : "on");
     return;
   }
   if(ev.kind==="meta") applyMeta(ev); else applyItems(ev);
-  saveLocal(); if(ev.kind==="items" && !ev.pending && enrichCoords()) saveData(); rerender();
+  saveLocal(); if(ev.kind==="meta" && !ev.pending && applyTripPatch()) saveData(); if(ev.kind==="items" && !ev.pending && enrichCoords()) saveData(); rerender();
   setSyncState(ev.fromCache ? "offline" : "on");
 }
 function pushDiff(){
@@ -1668,8 +1818,9 @@ function importData(input){
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
 tickClock(); setInterval(tickClock, 20000);
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden){ tickClock(); if(current==="home") renderHome(); } });
-if(enrichCoords()) saveLocal();
+{ const a = applyTripPatch(), b = enrichCoords(); if(a||b) saveLocal(); }
 show(location.hash.slice(1)||"home");
+runSplash();
 loadLiveData();
 if(lsGet(LINK_KEY) || lsGet(WANT_KEY)){ setSyncState("connecting"); loadSync().catch(()=>{ sync.err="לא הצלחתי לטעון את רכיב הסנכרון"; setSyncState("error"); }); }
 </script>

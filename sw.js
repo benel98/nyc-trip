@@ -1,5 +1,5 @@
 // Bump CACHE_VERSION on every change to any cached file, so installed phones pick it up.
-const CACHE_VERSION = "v8";
+const CACHE_VERSION = "v12";
 const CACHE_NAME = "nyc-trip-" + CACHE_VERSION;
 const ASSETS = [
   "./",
@@ -17,7 +17,7 @@ const ASSETS = [
 const NAV_TIMEOUT_MS = 3000;
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)));
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS.map((u) => new Request(u, { cache: "reload" })))));
   self.skipWaiting();
 });
 
