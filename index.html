@@ -694,7 +694,7 @@
         <div class="card-title">גיבוי</div>
         <p class="meta" style="margin-top:4px">קובץ עם כל הנתונים. שימושי כגיבוי נוסף, גם כשהסנכרון פעיל.</p>
         <div class="btns"><button class="btn btn-soft btn-sm" onclick="exportData()">ייצוא גיבוי</button><button class="btn btn-soft btn-sm" onclick="document.getElementById('importFile').click()">ייבוא גיבוי</button></div>
-        <input type="file" id="importFile" accept="application/json,.json" hidden onchange="importData(this)">
+        <input type="file" id="importFile" accept="application/json,.json,text/plain,.txt" hidden onchange="importData(this)">
       </div>
     </section>
   </main>
@@ -848,7 +848,44 @@ const TOP = ["home","schedule","places","budget","more"];
 const PARENT = {tickets:"more", mustsee:"more", lists:"more", notes:"more", calc:"more", shabbat:"more", guide:"more", info:"more", settings:"more"};
 const RENDER = {home:renderHome, schedule:renderSchedule, places:renderPlaces, budget:renderBudget, tickets:renderTickets, mustsee:renderMustsee, lists:renderLists, notes:renderNotes, calc:renderCalc, shabbat:renderShabbat, settings:renderSettings};
 let current = "home";
-function go(name){ if(location.hash.slice(1)===name) show(name); else location.hash = name; }
+/* Back navigation. Android's back button walks the browser history, and so does the in-app back arrow
+   (the only "back" on iPhone). Every screen change and every open layer (form sheet, driver card,
+   map card) is one history entry, so back closes the open layer first, then returns to the previous
+   screen, and from the home screen it leaves the app. history.state.d = how deep we are above home. */
+const LAYER_CLOSE = { sheet:fp=>closeForm(fp), driver:fp=>closeDriver(fp), mapcard:fp=>closeMapCard(fp) };
+const openLayers = [];
+let skipPop = 0;
+const navDepth = () => (history.state && history.state.d) || 0;
+function layerOpened(name){
+  if(openLayers.includes(name)) return;
+  openLayers.push(name);
+  history.pushState({d:navDepth()+1, layer:name}, "");
+}
+function layerClosed(name, fromPop){
+  const i = openLayers.lastIndexOf(name); if(i<0) return;
+  openLayers.splice(i,1);
+  // closed from the UI (X, cancel, save): drop its history entry too, so back doesn't need an extra press
+  if(!fromPop && history.state && history.state.layer===name){ skipPop++; history.back(); }
+}
+function closeAllLayers(){ while(openLayers.length) LAYER_CLOSE[openLayers[openLayers.length-1]](true); }
+function go(name){
+  closeAllLayers();
+  if(!document.getElementById("screen-"+name)) name = "home";
+  const cur = location.hash.slice(1)||"home";
+  if(cur===name){ show(name); return; }
+  const d = navDepth();
+  if(name==="home" && d>0){ history.go(-d); return; }            // home is the bottom of the stack
+  if(TOP.includes(name) && TOP.includes(cur) && cur!=="home") history.replaceState({d}, "", "#"+name);  // tabs don't pile up
+  else history.pushState({d:d+1}, "", "#"+name);
+  show(name);
+}
+window.addEventListener("popstate", e=>{
+  if(skipPop>0){ skipPop--; return; }
+  if(openLayers.length){ LAYER_CLOSE[openLayers[openLayers.length-1]](true); return; }
+  if(e.state && e.state.layer){ history.back(); return; }          // entry of a layer that is already closed
+  const name = location.hash.slice(1)||"home";
+  if(name!==current) show(name);
+});
 function show(name){
   if(!document.getElementById("screen-"+name)) name = "home";
   current = name;
@@ -861,9 +898,9 @@ function show(name){
   if(RENDER[name]) RENDER[name]();
   window.scrollTo(0,0);
 }
-window.addEventListener("hashchange", ()=>show(location.hash.slice(1)||"home"));
+window.addEventListener("hashchange", ()=>{ const n = location.hash.slice(1)||"home"; if(n!==current){ closeAllLayers(); show(n); } });
 document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=>go(b.dataset.screen)));
-document.getElementById("backBtn").onclick = ()=>go(PARENT[current]||"home");
+document.getElementById("backBtn").onclick = ()=>{ if(navDepth()>0) history.back(); else go(PARENT[current]||"home"); };
 document.getElementById("fab").onclick = e => openForm(e.currentTarget.dataset.form, null, current==="schedule" ? {day:currentDay} : null);
 
 
@@ -1009,8 +1046,8 @@ function renderHome(){
   const openT = data.tickets.length; document.getElementById("tTickets").textContent = openT ? openT+" שמורים" : "עוד אין";
   const left = data.mustsee.filter(i=>!i.done).length; document.getElementById("tMust").textContent = left ? "נשארו "+left : "הכול סומן";
 }
-function openDriver(){ document.getElementById("driverName").textContent = S().hotel||""; document.getElementById("driverAddr").textContent = S().address; document.getElementById("driver").classList.add("open"); }
-function closeDriver(){ document.getElementById("driver").classList.remove("open"); }
+function openDriver(){ document.getElementById("driverName").textContent = S().hotel||""; document.getElementById("driverAddr").textContent = S().address; document.getElementById("driver").classList.add("open"); layerOpened("driver"); }
+function closeDriver(fromPop){ const el = document.getElementById("driver"); if(!el.classList.contains("open")) return; el.classList.remove("open"); layerClosed("driver", fromPop); }
 
 /* ================= schedule ================= */
 let currentDay = null;
@@ -1241,11 +1278,11 @@ function openForm(type, id=null, preset=null){
   flush();
   document.getElementById("sheetBody").innerHTML = html;
   document.getElementById("sheetDelete").hidden = !item;
-  document.getElementById("sheet").classList.add("open");
+  document.getElementById("sheet").classList.add("open"); layerOpened("sheet");
   setTimeout(()=>{ const first=document.querySelector("#sheetBody input, #sheetBody textarea"); if(first && !item) first.focus(); }, 60);
 }
-function closeForm(){ document.getElementById("sheet").classList.remove("open"); formCtx=null; }
-document.getElementById("sheetCancel").onclick = closeForm;
+function closeForm(fromPop){ const el = document.getElementById("sheet"); formCtx=null; if(!el.classList.contains("open")) return; el.classList.remove("open"); layerClosed("sheet", fromPop); }
+document.getElementById("sheetCancel").onclick = ()=>closeForm();
 document.getElementById("sheet").addEventListener("click", e=>{ if(e.target.id==="sheet") closeForm(); });
 document.addEventListener("keydown", e=>{ if(e.key==="Escape"){ closeForm(); closeDriver(); } });
 document.getElementById("sheetDelete").onclick = ()=>{ const c=formCtx; closeForm(); if(c&&c.id!=null) removeItem(c.list, c.id); };
@@ -1644,7 +1681,7 @@ function layoutPins(){
   }
   pts.forEach(p=>{ if(p.dx||p.dy) p.m.setOffset([Math.round(p.dx), Math.round(p.dy)]); });
 }
-function closeMapCard(){ const c=$("mapCard"); if(c) c.hidden = true; if(mapState.sel){ mapState.sel=null; renderMapData(); } }
+function closeMapCard(fromPop){ const c=$("mapCard"); const was = c && !c.hidden; if(c) c.hidden = true; if(mapState.sel){ mapState.sel=null; renderMapData(); } if(was) layerClosed("mapcard", fromPop); }
 function openMapCard(key, keepView){
   const card = $("mapCard"); let html = "", ll = null;
   const dist = ll2 => { const parts=[]; const h=hotelLL(); if(h && key!=="hotel") parts.push(walkLabel(h,ll2)+" מהמלון"); if(mapState.me) parts.push(walkLabel(mapState.me,ll2)+" ממך"); return parts.length?`<div class="leg">${svgUse("i-walk")}${esc(parts.join(" · "))}</div>`:""; };
@@ -1662,7 +1699,7 @@ function openMapCard(key, keepView){
     html = `<div class="row"><span class="stop-time" style="--c:var(${lineVar(e.day)})">${esc(e.time)}</span><div class="card-title grow">${esc(e.title)}</div></div><div class="meta">${esc(fmtDate(e.day))}${e.place?" · "+esc(e.place):""}</div>${dist(ll)}<div class="btns">${navBtn(hasLL(e)?e:{lat:ll[1],lng:ll[0]})}<button class="btn btn-ghost btn-sm" onclick="openForm('event',${e.id})">${svgUse("i-edit")}עריכה</button></div>`;
   }
   card.innerHTML = `<button class="icon-btn flat x" onclick="closeMapCard()" aria-label="סגירה">✕</button>` + html;
-  card.hidden = false;
+  card.hidden = false; layerOpened("mapcard");
   if(mapState.sel!==key){ mapState.sel = key; renderMapData(); }
   if(!keepView && map && ll) map.easeTo({center:ll, offset:[0,-70], duration:400});
 }
@@ -1807,11 +1844,20 @@ function pushDiff(){
 }
 
 /* ================= backup ================= */
-function exportData(){
-  const name = "nyc-trip-backup-"+nycToday()+".json";
-  const file = new File([JSON.stringify(data,null,2)], name, {type:"application/json"});
-  if(navigator.canShare && navigator.canShare({files:[file]})){ navigator.share({files:[file], title:"NYC Trip backup"}).catch(()=>{}); return; }
-  const url = URL.createObjectURL(file); const a = document.createElement("a"); a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+async function exportData(){
+  const name = "nyc-trip-backup-"+nycToday()+".json", json = JSON.stringify(data,null,2);
+  // Chrome on Android shares only some file types (not application/json); text/plain is allowed on Android and iPhone, the name keeps .json
+  let file = null; try{ file = new File([json], name, {type:"text/plain"}); }catch(e){}
+  if(file && navigator.canShare && navigator.canShare({files:[file]})){
+    try{ await navigator.share({files:[file], title:"NYC Trip – גיבוי"}); toast("הגיבוי נשלח. שמרו אותו ב-Drive, בקבצים או בוואטסאפ"); return; }
+    catch(e){ if(e && e.name==="AbortError") return; }          // AbortError = closed the share sheet; anything else: try a download
+  }
+  try{
+    const url = URL.createObjectURL(new Blob([json], {type:"application/json"}));
+    const a = document.createElement("a"); a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 4000);
+    toast("הגיבוי הורד: "+name+" (בתיקיית ההורדות)");
+  }catch(e){ toast("הייצוא לא הצליח. נסו שוב, או מדפדפן רגיל"); }
 }
 function importData(input){
   const f = input.files && input.files[0]; input.value=""; if(!f) return;
@@ -1832,7 +1878,10 @@ if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch
 tickClock(); setInterval(tickClock, 20000);
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden){ tickClock(); if(current==="home") renderHome(); } });
 { const a = applyTripPatch(), b = enrichCoords(); if(a||b) saveLocal(); }
-show(location.hash.slice(1)||"home");
+{ let start = location.hash.slice(1)||"home"; if(!document.getElementById("screen-"+start)) start = "home";
+  history.replaceState({d:0}, "", "#home");
+  if(start!=="home") history.pushState({d:1}, "", "#"+start);
+  show(start); }
 runSplash();
 loadLiveData();
 if(lsGet(LINK_KEY) || lsGet(WANT_KEY)){ setSyncState("connecting"); loadSync().catch(()=>{ sync.err="לא הצלחתי לטעון את רכיב הסנכרון"; setSyncState("error"); }); }
