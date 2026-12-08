@@ -1096,13 +1096,14 @@ function renderSchedule(){
   if(sh) html += `<button class="card feature shabbat-card" onclick="go('shabbat')" style="padding:12px 16px"><span class="bullet-ico" style="--c:rgba(244,183,63,.22);color:var(--gold);width:38px;height:38px">${svgUse("i-candle")}</span><div class="grow"><div class="meta">${currentDay===sh.fri?"הדלקת נרות":"צאת השבת"}</div><div class="big" style="font-size:1.2rem">${currentDay===sh.fri?sh.candles:sh.havdalah}</div></div></button>`;
   if(currentDay==="2027-03-14") html += `<div class="card" style="padding:12px 16px"><b>שעון קיץ:</b> בשעה 2:00 בלילה השעונים זזו קדימה. ההפרש מישראל עכשיו 6 שעות.</div>`;
   const lls = evs.map(eventLL);
-  const missing = evs.filter((e,i)=>!lls[i] && (e.place||e.title));
-  if(missing.length) html += `<button class="loc-fix" onclick="findDayLocations('${currentDay}')">${svgUse("i-pin")}<span class="grow">${missing.length===1?"תוכנית אחת בלי מיקום במפה":missing.length+" תוכניות בלי מיקום במפה"} · למצוא מיקומים<small>לפי הכתובות שכתבתם, תאשרו לפני שנשמר</small></span></button>`;
+  const missing = evs.filter((e,i)=>(!lls[i] || isFar(lls[i])) && (e.place||e.title));
+  const wrong = evs.filter((e,i)=>lls[i] && isFar(lls[i])).length;
+  if(missing.length) html += `<button class="loc-fix" onclick="findDayLocations('${currentDay}')">${svgUse("i-pin")}<span class="grow">${wrong===missing.length ? (wrong===1?"תוכנית אחת עם מיקום שגוי":wrong+" תוכניות עם מיקום שגוי") : missing.length===1?"תוכנית אחת בלי מיקום במפה":missing.length+" תוכניות בלי מיקום במפה"} · למצוא מיקומים<small>לפי הכתובות שכתבתם, תאשרו לפני שנשמר</small></span></button>`;
   html += evs.length
     ? `<div class="line-card"><div class="line">${evs.map((e,i)=>{
         const next = lls[i+1], here = lls[i];
-        const leg = here && next ? legHtml(here, next) : "";
-        return `<div class="stop" style="--c:var(${lineVar(e.day)})"><button class="stop-main" onclick="openForm('event',${Number(e.id)})" aria-label="עריכת ${esc(e.title)}"><span class="stop-time">${esc(e.time||"—")}</span><div class="stop-title">${esc(e.title)}</div>${e.place?`<div class="meta">${esc(e.place)}</div>`:""}${e.note?`<div class="stop-note">${esc(e.note)}</div>`:""}${here?"":`<span class="no-map">לא על המפה</span>`}</button>${(e.place||here)?`<div class="stop-actions"><a class="btn btn-soft btn-sm" href="${esc(navUrl(e))}" target="_blank" rel="noopener">${svgUse("i-nav")}ניווט</a></div>`:""}${leg}</div>`;
+        const leg = here && next && !isFar(here) && !isFar(next) ? legHtml(here, next) : "";
+        return `<div class="stop" style="--c:var(${lineVar(e.day)})"><button class="stop-main" onclick="openForm('event',${Number(e.id)})" aria-label="עריכת ${esc(e.title)}"><span class="stop-time">${esc(e.time||"—")}</span><div class="stop-title">${esc(e.title)}</div>${e.place?`<div class="meta">${esc(e.place)}</div>`:""}${e.note?`<div class="stop-note">${esc(e.note)}</div>`:""}${!here?`<span class="no-map">לא על המפה</span>`:isFar(here)?`<span class="no-map">מיקום רחוק מאוד, כנראה שגוי</span>`:""}</button>${(e.place||here)?`<div class="stop-actions"><a class="btn btn-soft btn-sm" href="${esc(navUrl(e))}" target="_blank" rel="noopener">${svgUse("i-nav")}ניווט</a></div>`:""}${leg}</div>`;
       }).join("")}</div></div>${lls.some(Boolean)?`<button class="btn btn-soft btn-block" onclick="mapState.routeDay='${currentDay}';mapState.sel=null;mapFitted=!!map;placesView='map';go('places');setTimeout(fitRoute,500)">${svgUse("i-map")}מסלול היום על המפה</button>`:""}`
     : `<div class="card empty">היום הזה עוד פנוי<br><button class="btn btn-primary btn-sm" onclick="openForm('event',null,{day:'${currentDay}'})">${svgUse("i-plus")}הוספת תוכנית</button></div>`;
   document.getElementById("scheduleContent").innerHTML = html;
@@ -1438,10 +1439,15 @@ const CURATED = [
 ];
 const KNOWN = {"yankee stadium":[40.82917,-73.92639], "central park":[40.78222,-73.96528], "jfk airport":[40.63972,-73.77889], "jfk":[40.63972,-73.77889], "newark liberty international airport":[40.69250,-74.16861], "newark airport":[40.69250,-74.16861], "ewr":[40.69250,-74.16861], "hilton garden inn long island city":[40.75014,-73.93689]};
 CURATED.forEach(c=>{ KNOWN[c.name.toLowerCase()] = [c.lat,c.lng]; });
+// Hebrew names of the recommendations: used to show plans on the map, never written into the data by themselves
+const KNOWN_HE = {}; CURATED.forEach(c=>{ if(c.he) KNOWN_HE[c.he.trim().toLowerCase()] = [c.lat,c.lng]; });
 const hasLL = o => o && typeof o.lat==="number" && typeof o.lng==="number" && !isNaN(o.lat) && !isNaN(o.lng);
 const hotelLL = () => hasLL({lat:S().hotelLat, lng:S().hotelLng}) ? [S().hotelLng, S().hotelLat] : null;
-function knownLL(name){ const k=String(name||"").trim().toLowerCase(); if(!k) return null; const p = data.places.find(x=>hasLL(x) && x.name.trim().toLowerCase()===k); if(p) return [p.lng,p.lat]; const v=KNOWN[k]; return v ? [v[1],v[0]] : null; }
-function eventLL(e){ return hasLL(e) ? [e.lng,e.lat] : knownLL(e.place); }
+function knownLL(name){ const k=String(name||"").trim().toLowerCase(); if(!k) return null; const p = data.places.find(x=>hasLL(x) && x.name.trim().toLowerCase()===k); if(p) return [p.lng,p.lat]; const v=KNOWN[k]||KNOWN_HE[k]; return v ? [v[1],v[0]] : null; }
+function eventLL(e){ return hasLL(e) ? [e.lng,e.lat] : (knownLL(e.place) || (!e.place ? knownLL(e.title) : null)); }
+// a saved point this far from the hotel is almost surely a wrong match (NYC + both airports are well inside 80 km)
+const FAR_M = 80000;
+const isFar = ll => { const h = hotelLL(); return !!(ll && h && distM(ll, h) > FAR_M); };
 function navUrl(o){ if(hasLL(o)) return "https://www.google.com/maps/search/?api=1&query="+o.lat+"%2C"+o.lng; const q = o.address ? (o.name||"")+" "+o.address : (o.place||o.name||"")+", New York"; return mapUrl(q); }
 function distM(a,b){ const R=6371000, t=x=>x*Math.PI/180, dLat=t(b[1]-a[1]), dLng=t(b[0]-a[0]); const h=Math.sin(dLat/2)**2+Math.cos(t(a[1]))*Math.cos(t(b[1]))*Math.sin(dLng/2)**2; return 2*R*Math.asin(Math.sqrt(h)); }
 // walking estimate: straight line x1.3 for the street grid, 80 m per minute
@@ -1484,10 +1490,11 @@ function parseLL(text){
 async function geoSearch(q, box){
   const wait = 1100 - (Date.now()-lastGeo); if(wait>0) await new Promise(r=>setTimeout(r,wait));
   lastGeo = Date.now();
-  const url = NOMINATIM + "?format=jsonv2&limit=5&countrycodes=us&accept-language=en&" + (box ? "bounded=1&viewbox="+box : "viewbox=-74.26,40.92,-73.68,40.49") + "&q=" + encodeURIComponent(q);
+  // always bounded: New York City, the near suburbs and both airports. Nothing from another state can come back.
+  const url = NOMINATIM + "?format=jsonv2&addressdetails=1&limit=5&countrycodes=us&accept-language=en&bounded=1&viewbox=" + (box || "-74.30,41.00,-73.65,40.45") + "&q=" + encodeURIComponent(q);
   const r = await fetch(url, {headers:{"Accept":"application/json"}});
   if(!r.ok) throw new Error("http "+r.status);
-  return (await r.json()).map(x=>({lat:+x.lat, lng:+x.lon, label:x.display_name, name:(x.name||x.display_name.split(",")[0])}));
+  return (await r.json()).map(x=>({lat:+x.lat, lng:+x.lon, label:x.display_name, name:(x.name||x.display_name.split(",")[0]), cat:x.category||x.class||"", hn:(x.address&&x.address.house_number)||""}));
 }
 /* ----- turning a written address into a map point ----- */
 // Addresses copied from Google Maps often mix Hebrew ("פארק יוניון סקוור, 201 Park Ave S, ..., ארצות הברית"),
@@ -1495,23 +1502,46 @@ async function geoSearch(q, box){
 // versions of it (street + number), then the title if it's in English. Names without a number (chains like
 // Barnes & Noble) are searched near the day's other plans first, so the right branch wins.
 const hasHeb = t => /[\u0590-\u05FF]/.test(t);
+const HEB_PLACE = {"ניו יורק":"New York","ניו-יורק":"New York","מנהטן":"Manhattan","ברוקלין":"Brooklyn","קווינס":"Queens","ברונקס":"Bronx","סטטן איילנד":"Staten Island","לונג איילנד סיטי":"Long Island City","ג'רזי סיטי":"Jersey City","ניו ג'רזי":"New Jersey"};
+const GENERIC_SEG = /^(parking( lot| garage)?|entrance|main entrance|lobby|ground floor|floor \d+|suite \S+|ste \S+|#\S+|level \d+)$/i;
 function geoQueries(place, title){
-  const qs = [], add = q => { q = (q||"").replace(/\s+/g," ").trim(); if(q.length>2 && !qs.includes(q)) qs.push(q); };
-  const segs = String(place||"").split(",").map(x=>x.trim()).filter(x=>x && !hasHeb(x) && !/^(usa|united states)$/i.test(x));
-  if(segs.length){ add(segs.join(", ")); for(let i=1; i<segs.length-1; i++) add(segs.slice(i).join(", ")); }
-  if(title && !hasHeb(title)) add(title);
-  return qs.slice(0,4);
+  const qs = [], add = q => { q = (q||"").replace(/\s+/g," ").replace(/^[\s,]+|[\s,]+$/g,"").trim(); if(q.length>2 && !qs.includes(q)) qs.push(q); };
+  const segs = String(place||"").split(",").map(x=>x.trim()).map(x=>HEB_PLACE[x]||x)
+    .filter(x=>x && !hasHeb(x) && !/^(usa|united states|us)$/i.test(x) && !GENERIC_SEG.test(x));
+  if(segs.length){
+    const CITY = /^(new york|ny( \d{5})?|nyc|manhattan|brooklyn|queens|bronx|staten island|long island city|\d{5})$/i;
+    add(segs.join(", "));                                                       // 1. everything that is in English
+    for(let i=1; i<segs.length-1; i++) if(/\d/.test(segs[i])) add(segs.slice(i).join(", "));   // 2. from the street address on ("350 5th Ave, New York, NY 10118")
+    for(let k=1; k<segs.length; k++) if(!CITY.test(segs[k])) add(segs[0]+", "+segs[k]);      // 3. name + street ("Trader Joe's, Jackson Avenue")
+    for(let i=1; i<segs.length-1; i++) add(segs.slice(i).join(", "));          // 4. other shorter versions
+  }
+  const en = String(title||"").replace(/[\u0590-\u05FF\u05F3\u05F4]+/g," ").replace(/\s+/g," ").trim();   // English part of "Trader Joe's קניות"
+  if(en.length>2) add(en);
+  return qs.slice(0,6);
 }
+// result + warnings: street = only the street came back (no house); multi = the name has several branches in the city
 async function geoFind(place, title, near){
+  const k = knownLL(title) || (place && knownLL(place));
+  if(k) return {lat:k[1], lng:k[0], label:title+", מתוך ההמלצות של האפליקציה", name:title, known:true};
   for(const q of geoQueries(place, title)){
     const hasNum = /\d/.test(q);
+    let list = [];
     if(near && !hasNum){
       const d = 0.02, vb = [near[0]-d, near[1]+d, near[0]+d, near[1]-d].join(",");
-      const r = await geoSearch(q, vb); if(r[0]) return Object.assign(r[0], {q});
+      list = await geoSearch(q, vb);
+      if(list[0]) return geoPick(list, q, true);
     }
-    const r = await geoSearch(q); if(r[0]) return Object.assign(r[0], {q});
+    list = await geoSearch(q);
+    if(list[0]) return geoPick(list, q, false);
   }
   return null;
+}
+function geoPick(list, q, nearHit){
+  const r = Object.assign({}, list[0], {q});
+  r.street = !r.hn && /^(highway|railway|place|boundary)$/.test(r.cat);
+  const same = list.filter(x=>x.name && x.name.toLowerCase()===String(r.name).toLowerCase());
+  r.multi = !nearHit && !/\d/.test(q) && same.length>1;
+  return r;
 }
 // what to show for a result: its name only if it looks like the plan ("PopUp Bagels" for "Pop up bagel"),
 // otherwise the address, so a hotel in the same building ("W Hotels" for Union Square) doesn't confuse
@@ -1525,14 +1555,14 @@ function geoLabel(r, title){
 let geoRun = null;
 async function findDayLocations(day){
   const evs = data.events.filter(e=>e.day===day).sort((a,b)=>(a.time||"").localeCompare(b.time||""));
-  const todo = evs.filter(e=>!eventLL(e) && (e.place||e.title));
+  const todo = evs.filter(e=>{ const ll = eventLL(e); return (!ll || isFar(ll)) && (e.place||e.title); });
   if(!todo.length) return;
   if(navigator.onLine===false) return toast("צריך אינטרנט כדי למצוא מיקומים");
-  const run = geoRun = {day, rows: todo.map(e=>({id:e.id, title:e.title, place:e.place||"", r:null, state:"wait"}))};
+  const run = geoRun = {day, rows: todo.map(e=>({id:e.id, title:e.title, place:e.place||"", r:null, state:"wait", fix:!!eventLL(e)}))};
   $("geoSub").textContent = `${fmtDate(day)} · ${todo.length===1?"תוכנית אחת":todo.length+" תוכניות"}`;
   paintGeo(); $("geoSheet").classList.add("open"); layerOpened("geo");
   // "near" = the closest plan in time that already has a point (an average would be pulled away by a far stop, e.g. a game in the Bronx)
-  const pt = {}; evs.forEach(e=>{ const ll = eventLL(e); if(ll) pt[e.id] = ll; });
+  const pt = {}; evs.forEach(e=>{ const ll = eventLL(e); if(ll && !isFar(ll)) pt[e.id] = ll; });   // a wrong point must not guide the next search
   const nearOf = id => { const i = evs.findIndex(e=>e.id===id); for(let k=1; k<evs.length; k++){ const a = evs[i-k], b = evs[i+k]; if(a && pt[a.id]) return pt[a.id]; if(b && pt[b.id]) return pt[b.id]; } return null; };
   for(const row of run.rows){
     if(geoRun!==run) return;                                      // closed while searching
@@ -1540,26 +1570,30 @@ async function findDayLocations(day){
     const near = nearOf(row.id);
     try{ row.r = await geoFind(row.place, row.title, near); }catch(e){ row.err = true; }
     if(geoRun!==run) return;
-    row.state = row.r ? "found" : "miss"; row.on = !!row.r;
-    if(row.r) pt[row.id] = [row.r.lng, row.r.lat];
+    if(row.r && isFar([row.r.lng,row.r.lat])) row.r = null;
+    row.state = row.r ? "found" : "miss"; row.on = !!(row.r && !row.r.street && !row.r.multi);
+    if(row.r && row.on) pt[row.id] = [row.r.lng, row.r.lat];
     paintGeo();
   }
 }
 function paintGeo(){
   const run = geoRun; if(!run) return;
   $("geoList").innerHTML = run.rows.map((row,i)=>{
-    const st = row.state==="found" ? `<div class="found ok">נמצא: ${esc(geoLabel(row.r, row.title))}</div>`
+    const st = row.state==="found" ? `<div class="found ${row.r.street||row.r.multi?"miss":"ok"}">נמצא: ${esc(geoLabel(row.r, row.title))}${hotelDist(row.r)}</div>${row.r.street?`<div class="found miss">⚠️ מיקום כללי: נמצא רק הרחוב, לא המקום עצמו. סמנו רק אם זה מספיק</div>`:""}${row.r.multi?`<div class="found miss">⚠️ יש כמה סניפים בשם הזה. ודאו שזה הסניף הנכון</div>`:""}`
       : row.state==="miss" ? `<div class="found miss">${row.err?"החיפוש לא הצליח. נסו שוב בעוד רגע":"לא נמצא. בחרו ידנית בעריכת התוכנית, או כתבו כתובת או שם באנגלית"}</div>`
       : `<div class="found">${row.state==="busy"?"מחפש…":"ממתין…"}</div>`;
-    return `<label class="geo-row"><input type="checkbox" ${row.on?"checked":""} ${row.state==="found"?"":"disabled"} onchange="geoRun.rows[${i}].on=this.checked;geoCount()"><div class="grow"><b>${esc(row.title)}</b>${row.place?`<div class="meta">${esc(row.place)}</div>`:""}${st}</div></label>`;
+    return `<label class="geo-row"><input type="checkbox" ${row.on?"checked":""} ${row.state==="found"?"":"disabled"} onchange="geoRun.rows[${i}].on=this.checked;geoCount()"><div class="grow"><b>${esc(row.title)}</b>${row.fix?` <span class="no-map">המיקום הנוכחי רחוק מאוד, כנראה שגוי</span>`:""}${row.place?`<div class="meta">${esc(row.place)}</div>`:""}${st}</div></label>`;
   }).join("");
   geoCount();
 }
+function hotelDist(r){ const h = hotelLL(); if(!h || r.known) return ""; const m = distM([r.lng,r.lat], h); return ` · ${m<2000 ? walkMin([r.lng,r.lat],h)+" דק׳ הליכה" : (m/1000).toFixed(m<20000?1:0)+" ק״מ"} מהמלון`; }
 function geoCount(){ const n = geoRun ? geoRun.rows.filter(r=>r.on && r.r).length : 0; const b=$("geoSave"); b.disabled = !n; b.textContent = n ? `שמירה (${n})` : "שמירה"; }
 function saveGeo(){
   const run = geoRun; if(!run) return;
   let n = 0;
-  run.rows.forEach(row=>{ if(!row.on || !row.r) return; const e = data.events.find(x=>x.id===row.id); if(!e || hasLL(e)) return; e.lat = row.r.lat; e.lng = row.r.lng; n++; });
+  run.rows.forEach(row=>{ if(!row.on || !row.r) return; const e = data.events.find(x=>x.id===row.id); if(!e) return;
+    if(hasLL(e) && !isFar([e.lng,e.lat])) return;                 // never replace a good point, only a missing or far one
+    e.lat = row.r.lat; e.lng = row.r.lng; n++; });
   closeGeo(); if(n){ saveData(); rerender(); toast(n===1?"נוסף מיקום לתוכנית":`נוספו מיקומים ל-${n} תוכניות`); }
 }
 function closeGeo(fromPop){ const el = $("geoSheet"); geoRun = null; if(!el.classList.contains("open")) return; el.classList.remove("open"); layerClosed("geo", fromPop); }
@@ -1570,9 +1604,10 @@ async function suggestLoc(){
   const mine = ++suggestLoc.n; st.className = "loc-status"; st.textContent = "מחפש את הכתובת במפה…";
   let r = null; try{ r = await geoFind(place, title, null); }catch(e){}
   if(mine!==suggestLoc.n || !$("f-loc-st") || $("f-lat").value) return;
+  if(r && isFar([r.lng,r.lat])) r = null;
   if(!r){ st.textContent = "לא מצאתי את הכתובת במפה. אפשר לחפש למעלה, למשל בשם באנגלית."; return; }
   suggestLoc.r = r;
-  st.innerHTML = `נמצא לפי הכתובת: <b>${esc(geoLabel(r, title))}</b> <button type="button" class="btn btn-soft btn-sm" onclick="locSet(suggestLoc.r)">להשתמש</button>`;
+  st.innerHTML = `נמצא לפי הכתובת: <b>${esc(geoLabel(r, title))}</b>${hotelDist(r)}${r.street?" ⚠️ רק הרחוב":""}${r.multi?" ⚠️ יש כמה סניפים":""} <button type="button" class="btn btn-soft btn-sm" onclick="locSet(suggestLoc.r)">להשתמש</button>`;
 }
 suggestLoc.n = 0;
 let locResults = [];
