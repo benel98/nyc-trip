@@ -1531,15 +1531,17 @@ async function findDayLocations(day){
   const run = geoRun = {day, rows: todo.map(e=>({id:e.id, title:e.title, place:e.place||"", r:null, state:"wait"}))};
   $("geoSub").textContent = `${fmtDate(day)} · ${todo.length===1?"תוכנית אחת":todo.length+" תוכניות"}`;
   paintGeo(); $("geoSheet").classList.add("open"); layerOpened("geo");
-  const pts = evs.map(eventLL).filter(Boolean);
+  // "near" = the closest plan in time that already has a point (an average would be pulled away by a far stop, e.g. a game in the Bronx)
+  const pt = {}; evs.forEach(e=>{ const ll = eventLL(e); if(ll) pt[e.id] = ll; });
+  const nearOf = id => { const i = evs.findIndex(e=>e.id===id); for(let k=1; k<evs.length; k++){ const a = evs[i-k], b = evs[i+k]; if(a && pt[a.id]) return pt[a.id]; if(b && pt[b.id]) return pt[b.id]; } return null; };
   for(const row of run.rows){
     if(geoRun!==run) return;                                      // closed while searching
     row.state = "busy"; paintGeo();
-    const near = pts.length ? [pts.reduce((a,p)=>a+p[0],0)/pts.length, pts.reduce((a,p)=>a+p[1],0)/pts.length] : null;
+    const near = nearOf(row.id);
     try{ row.r = await geoFind(row.place, row.title, near); }catch(e){ row.err = true; }
     if(geoRun!==run) return;
     row.state = row.r ? "found" : "miss"; row.on = !!row.r;
-    if(row.r) pts.push([row.r.lng, row.r.lat]);
+    if(row.r) pt[row.id] = [row.r.lng, row.r.lat];
     paintGeo();
   }
 }
