@@ -1,5 +1,5 @@
 // Bump CACHE_VERSION on every change to any cached file, so installed phones pick it up.
-const CACHE_VERSION = "v14";
+const CACHE_VERSION = "v16";
 const CACHE_NAME = "nyc-trip-" + CACHE_VERSION;
 const ASSETS = [
   "./",

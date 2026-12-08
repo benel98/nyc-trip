@@ -304,6 +304,15 @@
     .loc-results button b { display:block; font-size:.95rem; }
     .loc-status { font-size:.82rem; font-weight:700; margin-top:8px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
     .loc-status.ok { color:var(--ok); }
+    .no-map { display:inline-block; margin-top:4px; padding:1px 8px; border-radius:999px; font-size:.72rem; font-weight:800; color:var(--muted); background:var(--elev); }
+    .loc-fix { width:100%; text-align:start; display:flex; align-items:center; gap:8px; padding:12px 16px; margin-bottom:12px; border-radius:18px; border:1.5px dashed var(--border); background:var(--card); color:var(--text); font:inherit; font-weight:800; font-size:.9rem; cursor:pointer; }
+    .loc-fix small { display:block; font-weight:600; color:var(--muted); font-size:.78rem; }
+    .geo-row { display:flex; gap:10px; align-items:flex-start; padding:10px 0; border-bottom:1px solid var(--border); }
+    .geo-row:last-child { border-bottom:0; }
+    .geo-row input { margin-top:4px; width:20px; height:20px; accent-color:var(--blue, #0039A6); flex:none; }
+    .geo-row .found { font-size:.8rem; color:var(--muted); margin-top:2px; }
+    .geo-row .found.ok { color:var(--ok); }
+    .geo-row .found.miss { color:var(--warn, #b45309); }
     .osm-credit { font-size:.7rem; color:var(--muted); margin-top:6px; }
     .maplibregl-ctrl-attrib { font-size:10px; }
 
@@ -720,6 +729,16 @@
   </form>
 </div>
 
+<div class="overlay" id="geoSheet" role="dialog" aria-modal="true" aria-labelledby="geoTitle">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <h2 id="geoTitle" style="margin:6px 0 2px">מציאת מיקומים</h2>
+    <p class="meta" id="geoSub" style="margin:0 0 6px"></p>
+    <div id="geoList"></div>
+    <p class="meta" style="margin:8px 0 10px">רק מה שמסומן יישמר, ורק המיקום. השם, השעה וההערה לא משתנים. חיפוש: © OpenStreetMap (Nominatim)</p>
+    <div class="sheet-actions"><button type="button" class="btn btn-soft" onclick="closeGeo()">ביטול</button><button type="button" class="btn btn-primary" id="geoSave" onclick="saveGeo()" disabled>שמירה</button></div>
+  </div>
+</div>
 <div class="driver" id="driver" role="dialog" aria-modal="true" aria-label="כתובת המלון לנהג">
   <div class="name" id="driverName"></div>
   <div class="addr" id="driverAddr"></div>
@@ -852,7 +871,7 @@ let current = "home";
    (the only "back" on iPhone). Every screen change and every open layer (form sheet, driver card,
    map card) is one history entry, so back closes the open layer first, then returns to the previous
    screen, and from the home screen it leaves the app. history.state.d = how deep we are above home. */
-const LAYER_CLOSE = { sheet:fp=>closeForm(fp), driver:fp=>closeDriver(fp), mapcard:fp=>closeMapCard(fp) };
+const LAYER_CLOSE = { sheet:fp=>closeForm(fp), driver:fp=>closeDriver(fp), mapcard:fp=>closeMapCard(fp), geo:fp=>closeGeo(fp) };
 const openLayers = [];
 let skipPop = 0;
 const navDepth = () => (history.state && history.state.d) || 0;
@@ -1077,11 +1096,13 @@ function renderSchedule(){
   if(sh) html += `<button class="card feature shabbat-card" onclick="go('shabbat')" style="padding:12px 16px"><span class="bullet-ico" style="--c:rgba(244,183,63,.22);color:var(--gold);width:38px;height:38px">${svgUse("i-candle")}</span><div class="grow"><div class="meta">${currentDay===sh.fri?"הדלקת נרות":"צאת השבת"}</div><div class="big" style="font-size:1.2rem">${currentDay===sh.fri?sh.candles:sh.havdalah}</div></div></button>`;
   if(currentDay==="2027-03-14") html += `<div class="card" style="padding:12px 16px"><b>שעון קיץ:</b> בשעה 2:00 בלילה השעונים זזו קדימה. ההפרש מישראל עכשיו 6 שעות.</div>`;
   const lls = evs.map(eventLL);
+  const missing = evs.filter((e,i)=>!lls[i] && (e.place||e.title));
+  if(missing.length) html += `<button class="loc-fix" onclick="findDayLocations('${currentDay}')">${svgUse("i-pin")}<span class="grow">${missing.length===1?"תוכנית אחת בלי מיקום במפה":missing.length+" תוכניות בלי מיקום במפה"} · למצוא מיקומים<small>לפי הכתובות שכתבתם, תאשרו לפני שנשמר</small></span></button>`;
   html += evs.length
     ? `<div class="line-card"><div class="line">${evs.map((e,i)=>{
         const next = lls[i+1], here = lls[i];
         const leg = here && next ? legHtml(here, next) : "";
-        return `<div class="stop" style="--c:var(${lineVar(e.day)})"><button class="stop-main" onclick="openForm('event',${Number(e.id)})" aria-label="עריכת ${esc(e.title)}"><span class="stop-time">${esc(e.time||"—")}</span><div class="stop-title">${esc(e.title)}</div>${e.place?`<div class="meta">${esc(e.place)}</div>`:""}${e.note?`<div class="stop-note">${esc(e.note)}</div>`:""}</button>${(e.place||here)?`<div class="stop-actions"><a class="btn btn-soft btn-sm" href="${esc(navUrl(e))}" target="_blank" rel="noopener">${svgUse("i-nav")}ניווט</a></div>`:""}${leg}</div>`;
+        return `<div class="stop" style="--c:var(${lineVar(e.day)})"><button class="stop-main" onclick="openForm('event',${Number(e.id)})" aria-label="עריכת ${esc(e.title)}"><span class="stop-time">${esc(e.time||"—")}</span><div class="stop-title">${esc(e.title)}</div>${e.place?`<div class="meta">${esc(e.place)}</div>`:""}${e.note?`<div class="stop-note">${esc(e.note)}</div>`:""}${here?"":`<span class="no-map">לא על המפה</span>`}</button>${(e.place||here)?`<div class="stop-actions"><a class="btn btn-soft btn-sm" href="${esc(navUrl(e))}" target="_blank" rel="noopener">${svgUse("i-nav")}ניווט</a></div>`:""}${leg}</div>`;
       }).join("")}</div></div>${lls.some(Boolean)?`<button class="btn btn-soft btn-block" onclick="mapState.routeDay='${currentDay}';mapState.sel=null;mapFitted=!!map;placesView='map';go('places');setTimeout(fitRoute,500)">${svgUse("i-map")}מסלול היום על המפה</button>`:""}`
     : `<div class="card empty">היום הזה עוד פנוי<br><button class="btn btn-primary btn-sm" onclick="openForm('event',null,{day:'${currentDay}'})">${svgUse("i-plus")}הוספת תוכנית</button></div>`;
   document.getElementById("scheduleContent").innerHTML = html;
@@ -1279,6 +1300,7 @@ function openForm(type, id=null, preset=null){
   document.getElementById("sheetBody").innerHTML = html;
   document.getElementById("sheetDelete").hidden = !item;
   document.getElementById("sheet").classList.add("open"); layerOpened("sheet");
+  if(type==="event" && $("f-place")){ $("f-place").addEventListener("change", suggestLoc); if(item && !hasLL(item) && item.place && !knownLL(item.place)) suggestLoc(); }
   setTimeout(()=>{ const first=document.querySelector("#sheetBody input, #sheetBody textarea"); if(first && !item) first.focus(); }, 60);
 }
 function closeForm(fromPop){ const el = document.getElementById("sheet"); formCtx=null; if(!el.classList.contains("open")) return; el.classList.remove("open"); layerClosed("sheet", fromPop); }
@@ -1459,14 +1481,100 @@ function parseLL(text){
   for(const re of pats){ const m = t.match(re); if(m){ const la=+m[1], lo=+m[2]; if(Math.abs(la)<=90 && Math.abs(lo)<=180) return {lat:la, lng:lo}; } }
   return null;
 }
-async function geoSearch(q){
+async function geoSearch(q, box){
   const wait = 1100 - (Date.now()-lastGeo); if(wait>0) await new Promise(r=>setTimeout(r,wait));
   lastGeo = Date.now();
-  const url = NOMINATIM + "?format=jsonv2&limit=5&countrycodes=us&accept-language=en&viewbox=-74.26,40.92,-73.68,40.49&q=" + encodeURIComponent(q);
+  const url = NOMINATIM + "?format=jsonv2&limit=5&countrycodes=us&accept-language=en&" + (box ? "bounded=1&viewbox="+box : "viewbox=-74.26,40.92,-73.68,40.49") + "&q=" + encodeURIComponent(q);
   const r = await fetch(url, {headers:{"Accept":"application/json"}});
   if(!r.ok) throw new Error("http "+r.status);
   return (await r.json()).map(x=>({lat:+x.lat, lng:+x.lon, label:x.display_name, name:(x.name||x.display_name.split(",")[0])}));
 }
+/* ----- turning a written address into a map point ----- */
+// Addresses copied from Google Maps often mix Hebrew ("פארק יוניון סקוור, 201 Park Ave S, ..., ארצות הברית"),
+// which the search service doesn't match. Try, in order: the address without Hebrew parts, then shorter
+// versions of it (street + number), then the title if it's in English. Names without a number (chains like
+// Barnes & Noble) are searched near the day's other plans first, so the right branch wins.
+const hasHeb = t => /[\u0590-\u05FF]/.test(t);
+function geoQueries(place, title){
+  const qs = [], add = q => { q = (q||"").replace(/\s+/g," ").trim(); if(q.length>2 && !qs.includes(q)) qs.push(q); };
+  const segs = String(place||"").split(",").map(x=>x.trim()).filter(x=>x && !hasHeb(x) && !/^(usa|united states)$/i.test(x));
+  if(segs.length){ add(segs.join(", ")); for(let i=1; i<segs.length-1; i++) add(segs.slice(i).join(", ")); }
+  if(title && !hasHeb(title)) add(title);
+  return qs.slice(0,4);
+}
+async function geoFind(place, title, near){
+  for(const q of geoQueries(place, title)){
+    const hasNum = /\d/.test(q);
+    if(near && !hasNum){
+      const d = 0.02, vb = [near[0]-d, near[1]+d, near[0]+d, near[1]-d].join(",");
+      const r = await geoSearch(q, vb); if(r[0]) return Object.assign(r[0], {q});
+    }
+    const r = await geoSearch(q); if(r[0]) return Object.assign(r[0], {q});
+  }
+  return null;
+}
+// what to show for a result: its name only if it looks like the plan ("PopUp Bagels" for "Pop up bagel"),
+// otherwise the address, so a hotel in the same building ("W Hotels" for Union Square) doesn't confuse
+function geoLabel(r, title){
+  const parts = r.label.split(",").map(x=>x.trim());
+  const words = t => String(t||"").toLowerCase().replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(w=>w.length>=3);
+  const tw = words(title), nm = words(parts[0]).join(" ");
+  const same = tw.length>0 && (tw.some(w=>nm.includes(w)) || nm.replace(/ /g,"").includes(tw.join("")));
+  return (same ? parts.slice(0,3) : parts.slice(1,4)).join(", ");
+}
+let geoRun = null;
+async function findDayLocations(day){
+  const evs = data.events.filter(e=>e.day===day).sort((a,b)=>(a.time||"").localeCompare(b.time||""));
+  const todo = evs.filter(e=>!eventLL(e) && (e.place||e.title));
+  if(!todo.length) return;
+  if(navigator.onLine===false) return toast("צריך אינטרנט כדי למצוא מיקומים");
+  const run = geoRun = {day, rows: todo.map(e=>({id:e.id, title:e.title, place:e.place||"", r:null, state:"wait"}))};
+  $("geoSub").textContent = `${fmtDate(day)} · ${todo.length===1?"תוכנית אחת":todo.length+" תוכניות"}`;
+  paintGeo(); $("geoSheet").classList.add("open"); layerOpened("geo");
+  // "near" = the closest plan in time that already has a point (an average would be pulled away by a far stop, e.g. a game in the Bronx)
+  const pt = {}; evs.forEach(e=>{ const ll = eventLL(e); if(ll) pt[e.id] = ll; });
+  const nearOf = id => { const i = evs.findIndex(e=>e.id===id); for(let k=1; k<evs.length; k++){ const a = evs[i-k], b = evs[i+k]; if(a && pt[a.id]) return pt[a.id]; if(b && pt[b.id]) return pt[b.id]; } return null; };
+  for(const row of run.rows){
+    if(geoRun!==run) return;                                      // closed while searching
+    row.state = "busy"; paintGeo();
+    const near = nearOf(row.id);
+    try{ row.r = await geoFind(row.place, row.title, near); }catch(e){ row.err = true; }
+    if(geoRun!==run) return;
+    row.state = row.r ? "found" : "miss"; row.on = !!row.r;
+    if(row.r) pt[row.id] = [row.r.lng, row.r.lat];
+    paintGeo();
+  }
+}
+function paintGeo(){
+  const run = geoRun; if(!run) return;
+  $("geoList").innerHTML = run.rows.map((row,i)=>{
+    const st = row.state==="found" ? `<div class="found ok">נמצא: ${esc(geoLabel(row.r, row.title))}</div>`
+      : row.state==="miss" ? `<div class="found miss">${row.err?"החיפוש לא הצליח. נסו שוב בעוד רגע":"לא נמצא. בחרו ידנית בעריכת התוכנית, או כתבו כתובת או שם באנגלית"}</div>`
+      : `<div class="found">${row.state==="busy"?"מחפש…":"ממתין…"}</div>`;
+    return `<label class="geo-row"><input type="checkbox" ${row.on?"checked":""} ${row.state==="found"?"":"disabled"} onchange="geoRun.rows[${i}].on=this.checked;geoCount()"><div class="grow"><b>${esc(row.title)}</b>${row.place?`<div class="meta">${esc(row.place)}</div>`:""}${st}</div></label>`;
+  }).join("");
+  geoCount();
+}
+function geoCount(){ const n = geoRun ? geoRun.rows.filter(r=>r.on && r.r).length : 0; const b=$("geoSave"); b.disabled = !n; b.textContent = n ? `שמירה (${n})` : "שמירה"; }
+function saveGeo(){
+  const run = geoRun; if(!run) return;
+  let n = 0;
+  run.rows.forEach(row=>{ if(!row.on || !row.r) return; const e = data.events.find(x=>x.id===row.id); if(!e || hasLL(e)) return; e.lat = row.r.lat; e.lng = row.r.lng; n++; });
+  closeGeo(); if(n){ saveData(); rerender(); toast(n===1?"נוסף מיקום לתוכנית":`נוספו מיקומים ל-${n} תוכניות`); }
+}
+function closeGeo(fromPop){ const el = $("geoSheet"); geoRun = null; if(!el.classList.contains("open")) return; el.classList.remove("open"); layerClosed("geo", fromPop); }
+// in the plan form: after typing an address, offer the map point it points to
+async function suggestLoc(){
+  const pl = $("f-place"), st = $("f-loc-st"); if(!pl || !st || $("f-lat").value) return;
+  const place = pl.value.trim(), title = ($("f-title")||{}).value||""; if(!place) return;
+  const mine = ++suggestLoc.n; st.className = "loc-status"; st.textContent = "מחפש את הכתובת במפה…";
+  let r = null; try{ r = await geoFind(place, title, null); }catch(e){}
+  if(mine!==suggestLoc.n || !$("f-loc-st") || $("f-lat").value) return;
+  if(!r){ st.textContent = "לא מצאתי את הכתובת במפה. אפשר לחפש למעלה, למשל בשם באנגלית."; return; }
+  suggestLoc.r = r;
+  st.innerHTML = `נמצא לפי הכתובת: <b>${esc(geoLabel(r, title))}</b> <button type="button" class="btn btn-soft btn-sm" onclick="locSet(suggestLoc.r)">להשתמש</button>`;
+}
+suggestLoc.n = 0;
 let locResults = [];
 async function locSearch(){
   const q = $("f-loc-q").value.trim(); if(!q) return;
