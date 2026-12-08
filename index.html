@@ -1528,13 +1528,22 @@ async function geoFind(place, title, near){
     let list = [];
     if(near && !hasNum){
       const d = 0.02, vb = [near[0]-d, near[1]+d, near[0]+d, near[1]-d].join(",");
-      list = await geoSearch(q, vb);
+      list = geoMatch(await geoSearch(q, vb), q);
       if(list[0]) return geoPick(list, q, true);
     }
-    list = await geoSearch(q);
+    list = geoMatch(await geoSearch(q), q);
     if(list[0]) return geoPick(list, q, false);
   }
   return null;
+}
+// the search is fuzzy ("Jackson Avenue" can return the restaurant "Jackson Hole"): for a name, keep only results
+// whose own name holds every word of it. Street addresses ("350 5th Ave, ...") are matched by the service itself.
+const normW = t => String(t||"").toLowerCase().replace(/['’`]/g,"").replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(w=>w.length>=3 && !/^(the|and|new|york|nyc)$/.test(w));
+function geoMatch(list, q){
+  const head = q.split(",")[0].trim();
+  if(/^\d/.test(head)) return list;
+  const want = normW(head); if(!want.length) return list;
+  return list.filter(r=>{ const have = normW(r.name).join(" "), flat = have.replace(/ /g,""); return want.every(w=>have.includes(w) || flat.includes(w)); });
 }
 function geoPick(list, q, nearHit){
   const r = Object.assign({}, list[0], {q});
