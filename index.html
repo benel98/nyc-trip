@@ -1528,7 +1528,7 @@ async function geoFind(place, title, near){
     let list = [];
     if(near && !hasNum){
       const d = 0.02, vb = [near[0]-d, near[1]+d, near[0]+d, near[1]-d].join(",");
-      list = geoMatch(await geoSearch(q, vb), q);
+      list = geoMatch(await geoSearch(q, vb), q).sort((x,y)=>distM([x.lng,x.lat],near)-distM([y.lng,y.lat],near));   // the service doesn't sort by distance
       if(list[0]) return geoPick(list, q, true);
     }
     list = geoMatch(await geoSearch(q), q);
